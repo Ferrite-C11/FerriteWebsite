@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ferrite</title>
-<meta name="description" content="A neural-network inference runtime in 222 KB of C11, with zero dependencies.">
+<meta name="description" content="A neural-network inference runtime in C11, with no third-party dependencies.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -47,7 +47,7 @@
   <div class="container">
     <p class="eyebrow">C11 &middot; zero dependencies &middot; MIT</p>
     <h1>Ferrite</h1>
-    <p class="lede">A neural-network inference runtime in <strong>222&nbsp;KB of C11</strong>, with zero dependencies.</p>
+    <p class="lede">A neural-network inference runtime in <strong>C11</strong>, with no third-party dependencies.</p>
     <p class="sub">
       It parses ONNX protobufs with its own wire parser, plans activation memory with its own
       lifetime-aware allocator, and runs hand-written kernels.
@@ -60,10 +60,10 @@
     </div>
 
     <ul class="stats">
-      <li><span class="stat-n">222 KB</span><span class="stat-l">stripped binary</span></li>
+      <li><span class="stat-n">14</span><span class="stat-l">models compared with ONNX Runtime</span></li>
       <li><span class="stat-n">0</span><span class="stat-l">dependencies</span></li>
       <li><span class="stat-n">97.52%</span><span class="stat-l">MNIST accuracy</span></li>
-      <li><span class="stat-n">1.5 KB</span><span class="stat-l">peak activations</span></li>
+      <li><span class="stat-n">1.5 KB</span><span class="stat-l">MNIST activation arena peak</span></li>
     </ul>
   </div>
 </section>
@@ -72,10 +72,11 @@
 <section id="why" class="section">
   <div class="container">
     <p class="eyebrow">The claim</p>
-    <h2>83&times; smaller. 2.3&times; slower. Numerically identical.</h2>
+    <h2>No dependencies. Slower than ONNX Runtime. Checked against it.</h2>
     <p class="section-lede">
-      Those numbers are measured, not estimated, and every one of them has a command
-      on this page that reproduces it.
+      Every number on this page comes from Ferrite's README and docs, with the machine
+      it was measured on, and has a command on this page that measures it on yours.
+      Ferrite v0.1.0 is pre-1.0 software.
     </p>
 
     <div class="table-wrap">
@@ -84,19 +85,18 @@
           <tr><th></th><th class="col-us">Ferrite</th><th>ONNX Runtime</th></tr>
         </thead>
         <tbody>
-          <tr><th>Binary</th><td class="col-us"><b>222 KB</b> stripped</td><td>18.4 MB <code>onnxruntime.dll</code></td></tr>
           <tr><th>Dependencies</th><td class="col-us"><b>none</b></td><td>many</td></tr>
           <tr><th>MNIST accuracy</th><td class="col-us"><b>97.52%</b> (9752/10000)</td><td>same model, same weights</td></tr>
-          <tr><th>Latency, 1 thread</th><td class="col-us">2.42 ms</td><td><b>1.06 ms</b></td></tr>
-          <tr><th>Agreement</th><td class="col-us"><code>max_abs &#8776; 1e-8</code>, 3 of 7 models <b>bit-exact</b></td><td>reference</td></tr>
+          <tr><th>Latency, 1 thread (one Intel Core i5-1035G7 laptop, 3 runs)</th><td class="col-us">10.8&ndash;12.1 ms</td><td><b>5.0&ndash;6.1 ms</b></td></tr>
+          <tr><th>Agreement</th><td class="col-us">within <code>atol</code>/<code>rtol</code> 1e-4 on 14 models; bit-identical output is not claimed</td><td>reference</td></tr>
         </tbody>
       </table>
     </div>
 
     <p class="note">
       Ferrite is not trying to beat ONNX Runtime. It is trying to show how much of a
-      modern inference runtime you can rebuild from first principles and still land on
-      the same numbers.
+      modern inference runtime you can rebuild from first principles and still agree
+      with it within a stated tolerance.
     </p>
   </div>
 </section>
@@ -125,21 +125,25 @@
             ..@@@@##..            ..##@@@@..
 
     Ferrite says: 0   (100.0% confident)   truth: 0  OK
-    0.286 ms
+    1.925 ms
+
+    [... 9 more digits ...]
 
 ---------------------------------------------
   10/10 correct on the embedded samples
-  0.286 ms/inference (mean of 10)
+  1.339 ms/inference (mean of 10)
 
-  model load    0.6 ms
+  model load    6.2 ms
   weights       398 KB
   activations   1.5 KB peak
   <b class="punch">dependencies  none</b></code></pre>
     </div>
 
     <p class="caption">
-      <strong>1.5 KB of activation memory</strong> for the whole forward pass &mdash; and
-      that last line is printed by the program itself.
+      Recorded on an Intel Core i5-1035G7 laptop with the default (Debug) build; your
+      timings will differ. The <strong>activations</strong> line is the activation
+      arena's peak, printed by the program itself; the caller's input and output
+      tensors are not included.
     </p>
 
     <h3>Reproduce it end to end</h3>
@@ -149,15 +153,13 @@ python tools/train_mnist.py          # trains, reports 97.52%, writes tests/mnis
 cmake --build build --target mnist_eval
 ./build/mnist_eval tests/mnist.onnx build/mnist-data/test_images.bin build/mnist-data/test_labels.bin</code></pre>
 
-<pre class="plain"><code>Ferrite MNIST accuracy: 97.52% (9752/10000)
-  0.303 ms/image over the full test set
-  3300 images/s single-threaded
-  activations 1.5 KB peak</code></pre>
+<pre class="plain"><code>Ferrite MNIST accuracy: 97.52% (9752/10000)</code></pre>
 
     <p class="note">
-      Ferrite's accuracy matches PyTorch's to the image. That is Ferrite's own
-      measurement over all 10,000 test images &mdash; not a number copied from the
-      training script.
+      Ferrite counts 9752 of 10,000 correct: its own measurement over the full test
+      set, not a number copied from the training script, reproduced on 2026-12-14 with
+      the canonical MNIST test files. PyTorch reported the same count for these
+      weights when the model was trained; per-image predictions were not compared.
     </p>
   </div>
 </section>
@@ -197,8 +199,9 @@ cmake --build build --target mnist_eval
         <h3><span class="num">3</span> Plan</h3>
         <p>
           Lifetime analysis assigns every activation an offset into one buffer.
-          AcousticLeakNet's 32 MB of weights run in <b>896 KB</b> of activations,
-          22% below a naive allocation.
+          For AcousticLeakNet (32 MB of weights) the planner places <b>896 KB</b> of
+          activations, 22% less than allocating each one separately. That is the
+          planned buffer, not total memory use.
         </p>
       </article>
       <article class="card">
@@ -280,7 +283,7 @@ cmake --build build --target mnist_eval
 } FeArena;</code></pre>
       </div>
     </div>
-    <p class="note">There is no <code>malloc</code> on the inference path.</p>
+    <p class="note">Activations live in the arena. On the host engine path, convolutions still allocate their own im2col scratch.</p>
   </div>
 </section>
 
@@ -288,7 +291,7 @@ cmake --build build --target mnist_eval
 <section id="architecture" class="section alt">
   <div class="container">
     <p class="eyebrow">The layers</p>
-    <h2>Eleven libraries, pointing one way</h2>
+    <h2>Libraries, pointing one way</h2>
 
     <div class="table-wrap">
       <table class="layers">
@@ -300,7 +303,7 @@ cmake --build build --target mnist_eval
           <tr><th><code>simd/</code></th><td>AVX2 tiled matmul + elementwise behind runtime CPUID, scalar fallback</td></tr>
           <tr><th><code>planner/</code></th><td>tensor-lifetime analysis + greedy buffer reuse</td></tr>
           <tr><th><code>optim/</code></th><td>shape inference, folding, fusion, CSE, DCE</td></tr>
-          <tr><th><code>runtime/</code></th><td>the engine and its static execution plan</td></tr>
+          <tr><th><code>runtime/</code></th><td>the engine, its static execution plan, and the FEMD loader and runner</td></tr>
           <tr><th><code>importer/</code></th><td>the ONNX protobuf parser</td></tr>
           <tr><th><code>quantization/</code></th><td>symmetric INT8/INT16, per-tensor and per-channel, dynamic and static</td></tr>
           <tr><th><code>compiler/</code>, <code>parallel/</code></th><td>linear IR; thread pool + row-parallel GEMM (both opt-in)</td></tr>
@@ -319,11 +322,11 @@ cmake --build build --target mnist_eval
     <h2>The rules the code is held to</h2>
 
     <div class="cards rules">
-      <article class="card"><h3>No allocation in hot paths</h3><p>Kernels never <code>malloc</code>. Only <code>fe_conv1d</code> allocates, and it frees its scratch after use.</p></article>
+      <article class="card"><h3>No allocation in hot paths</h3><p>Kernels never <code>malloc</code>, with one documented exception: <code>fe_conv1d</code> and <code>fe_conv2d</code> allocate im2col scratch when the plan gives them no workspace, and free it before returning.</p></article>
       <article class="card"><h3>Views over copies</h3><p>Transpose and reshape rewrite strides. They never copy data.</p></article>
       <article class="card"><h3>Arenas over per-tensor malloc</h3><p>Two arenas, two lifetimes. Freeing an inference is a single pointer reset.</p></article>
       <article class="card"><h3>Correctness first, speed second</h3><p>The naive matmul is kept deliberately, as the oracle that validates the AVX2 kernel. Don't optimize it away.</p></article>
-      <article class="card"><h3>One test per subsystem</h3><p>The git history shows one subsystem per commit, each with its own test.</p></article>
+      <article class="card"><h3>Tests per subsystem</h3><p>Each subsystem has its own tests in <code>tests/</code>, run by CTest.</p></article>
       <article class="card accent"><h3>Fail loudly</h3><p>An unsupported op, an over-rank tensor, a truncated field &mdash; all return an error naming the problem. Nothing is silently dropped, truncated, or skipped.</p></article>
     </div>
 
@@ -341,25 +344,33 @@ cmake --build build --target mnist_eval
   <div class="container">
     <p class="eyebrow">Verification</p>
     <h2>Correctness</h2>
-    <p class="section-lede">Being small is worthless if the numbers are wrong.</p>
+    <p class="section-lede">Being dependency-free is worthless if the numbers are wrong.</p>
 
-    <p>Ferrite is checked against ONNX Runtime on every push:</p>
+    <p>Ferrite's outputs are compared with ONNX Runtime's on the same models and the same seeded inputs:</p>
 <pre><code class="language-sh">pip install onnxruntime onnx numpy
 python tools/golden_gen.py
+cmake --build build --target run_model
 python tools/golden_compare.py --run-model build/run_model</code></pre>
 
     <p>
-      Seven models &mdash; MLP, mini-CNN, Conv+BN fusion, LayerNorm MLP, MNIST, and a
-      real 32 MB 1D-CNN &mdash; run through both runtimes with identical seeded input.
-      Worst observed disagreement is <code>max_abs &#8776; 1e-8</code>; three models are
-      <b>bit-exact</b>.
+      The set has <b>14 models</b>: an MLP, a mini-CNN, a Conv+BN network, a LayerNorm
+      MLP, MNIST, a 32 MB 1-D CNN (compared on both softmax and logits), five
+      Gemm-attribute variants and two PyTorch <code>nn.Linear</code> exports. A model
+      passes when its outputs are within <code>atol</code> and <code>rtol</code> 1e-4 of
+      ONNX Runtime's (<code>atol</code> 1e-6 for the 1-D CNN logits). Bit-identical
+      output is not claimed.
+    </p>
+    <p>
+      CI runs the comparison on every push to <code>main</code> and on every pull
+      request. It does not install PyTorch, so in CI the two PyTorch-exported models
+      are skipped and 12 are compared; all 14 passed in a local run with PyTorch.
     </p>
 
     <div class="cards guards">
       <article class="card"><h3>Sanitizers, mandatory</h3><p>ASan and UBSan are on by default, and a dedicated CI leg fails the build if they are ever silently dropped.</p></article>
-      <article class="card"><h3>Fuzzing the parser</h3><p>libFuzzer against the ONNX wire reader with a persistent corpus. Every truncated prefix and random byte flip either loads cleanly or fails loudly &mdash; no crash, no hang.</p></article>
+      <article class="card"><h3>Fuzzing the parser</h3><p>libFuzzer against the ONNX wire reader with a persistent corpus, in CI. A deterministic test also feeds every truncated prefix of a real model and 400 random byte flips: each one loads cleanly or fails with an error.</p></article>
       <article class="card"><h3>An error contract</h3><p>A test deliberately triggers every documented <code>FE_ERR_*</code> path across the public API and asserts outputs are untouched on failure.</p></article>
-      <article class="card"><h3>Gates that bite</h3><p>A coverage floor and a perf gate diffing against a committed per-CPU baseline, alongside a cross-compile leg that runs the full suite under QEMU.</p></article>
+      <article class="card"><h3>Gates that bite</h3><p>A coverage floor (70% of lines in <code>core/</code>, <code>graph/</code> and <code>ops/</code>), a Release build with <code>-Werror</code>, a ThreadSanitizer job, and a perf check against a committed baseline on runner CPUs that have one.</p></article>
     </div>
   </div>
 </section>
@@ -375,26 +386,29 @@ cmake --build build-release --target bench_model
 ./build-release/bench_model
 python tools/bench_onnxruntime.py     # the same model, same input, same timing</code></pre>
 
-    <p>On AcousticLeakNet (AMD Ryzen 5 5600, single-threaded):</p>
+    <p>
+      On AcousticLeakNet, Release build, one thread, mean of 20 runs after one warm-up.
+      Measured on one Intel Core i5-1035G7 laptop (Windows, MinGW GCC 16.2.0, ONNX
+      Runtime 1.30.0) on 2026-12-14, three times, alternating the two runtimes:
+    </p>
     <div class="table-wrap">
       <table class="cmp">
         <thead><tr><th></th><th class="col-us">Ferrite</th><th>ONNX Runtime</th></tr></thead>
         <tbody>
-          <tr><th>Latency</th><td class="col-us">2.42 ms</td><td><b>1.06 ms</b></td></tr>
-          <tr><th>Binary</th><td class="col-us"><b>222 KB</b></td><td>18.4 MB</td></tr>
+          <tr><th>Latency, range over 3 runs</th><td class="col-us">10.8&ndash;12.1 ms</td><td><b>5.0&ndash;6.1 ms</b></td></tr>
         </tbody>
       </table>
     </div>
 
     <p>
-      <b>ONNX Runtime is faster, and that is the expected result</b> &mdash; it is a
-      mature runtime with years of kernel tuning behind it. Ferrite's claim is that you
-      can get within ~2.3&times; of it, numerically identical, in 1/83rd the binary and
-      with no dependencies at all.
+      <b>ONNX Runtime was 1.8&ndash;2.2&times; faster, and that is the expected result</b>
+      &mdash; it is a mature runtime with years of kernel tuning behind it. Ferrite aims
+      to stay within a small factor of it, with outputs inside the comparison tolerance
+      and no dependencies. Laptop timings vary, and other machines will differ.
     </p>
 
     <h3>Where the hand-written SIMD pays off</h3>
-    <p>Against Ferrite's own scalar reference:</p>
+    <p>Against Ferrite's own pinned scalar reference (<code>bench_avx2</code>, Release, GitHub-hosted <code>ubuntu-latest</code> runner; the committed perf baseline):</p>
     <div class="table-wrap">
       <table class="bench">
         <thead><tr><th>Kernel</th><th>naive</th><th>AVX2</th><th>ratio</th></tr></thead>
@@ -410,9 +424,10 @@ python tools/bench_onnxruntime.py     # the same model, same input, same timing<
       <h3>And where it does not</h3>
       <p>
         On the <code>[1 &times; 65536 &times; 128]</code> GEMV in AcousticLeakNet, the tiled
-        AVX2 kernel is <b>0.4&times;</b> &mdash; <em>slower</em> than scalar, because a
-        single output row gives the packing cost nothing to amortize against. The
-        dispatcher routes <code>M == 1</code> to scalar for exactly this reason.
+        AVX2 kernel ran at <b>0.3&ndash;0.4&times;</b> the speed of the <code>-O3</code>
+        scalar loop (Release, the same three i5-1035G7 runs) &mdash; <em>slower</em>,
+        because a single output row gives the packing cost nothing to amortize against.
+        The dispatcher routes <code>M == 1</code> to scalar for exactly this reason.
       </p>
     </div>
   </div>
@@ -422,20 +437,17 @@ python tools/bench_onnxruntime.py     # the same model, same input, same timing<
 <section id="hardware" class="section alt">
   <div class="container">
     <p class="eyebrow">Portability</p>
-    <h2>It runs on hardware you have lying around</h2>
+    <h2>Where it runs</h2>
 
     <div class="cards two">
       <article class="card">
-        <h3>Raspberry Pi Zero W</h3>
-        <p>ARMv6 hard-float cross build. The full test suite runs under QEMU in CI &mdash; nothing to flash.</p>
-<pre><code class="language-sh">cmake -S . -B build-pi -G Ninja \
-    -DCMAKE_TOOLCHAIN_FILE=cmake/raspberry-pi-zero-w.toolchain.cmake
-cmake --build build-pi
-ctest --test-dir build-pi</code></pre>
+        <h3>Raspberry Pi Zero W &mdash; experimental</h3>
+        <p><b>Not validated in v0.1.0.</b> A cross-build preset exists, but the cross-build currently fails, and the toolchain it uses produces ARMv7 code, not ARMv6. The CI job for it is experimental and does not gate the workflow. See <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/pi-zero-w-port.md">docs/pi-zero-w-port.md</a>.</p>
       </article>
       <article class="card">
         <h3>ESP32</h3>
         <p>An ESP-IDF component compiling the <em>device runtime</em> only: scalar kernels, planner, engine, quantization. The ONNX parser is compiled out.</p>
+        <p>Validated with <b>one model on one physical ESP32-S3 board</b>: on 2026-12-14, firmware built from the release source gave identical outputs on 12/12 input windows, constant free heap over 366 inference calls, and 47.4 ms mean latency per inference. No other board, and no independent reproduction. In CI, ESP32 is a compile check only. <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/esp32s3/REPRODUCE.md">Reproduce it</a>.</p>
 <pre><code class="language-sh">cd idf/demo
 idf.py set-target esp32s3
 idf.py build flash monitor</code></pre>
@@ -467,12 +479,13 @@ idf.py build flash monitor</code></pre>
     <h2>Build and test</h2>
 
 <pre><code class="language-sh">cmake -S . -B build -G Ninja                  # GCC or Clang; C11
-cmake --build build                           # 18 test binaries
-ctest --test-dir build --output-on-failure    # 19 entries</code></pre>
+cmake --build build
+ctest --test-dir build --output-on-failure    # 45 entries on Windows/MinGW, 44 on Linux x86-64</code></pre>
 
     <p>
-      Default flags are <code>-Wall -Wextra -fsanitize=address,undefined</code>, and
-      sanitizer availability is probed at configure time.
+      Default flags are <code>-Wall -Wextra -fsanitize=address,undefined</code>; the
+      sanitizers are enabled when the toolchain provides them, which is probed at
+      configure time.
       <b>GCC or Clang only</b> &mdash; MSVC is a hard configure error, because the
       project needs the POSIX clock and the sanitizers. Use MinGW, MSYS2, or WSL.
     </p>
@@ -517,13 +530,14 @@ cmake --build build --target mnist_eval   # full 10k test-set accuracy</code></p
     </p>
 
     <ul class="limits">
-      <li><b>ONNX Runtime is ~2.3&times; faster.</b> Ferrite trades speed for size and simplicity.</li>
+      <li><b>ONNX Runtime is faster:</b> 1.8&ndash;2.2&times; in the authors' runs on one laptop. Ferrite trades speed for simplicity and zero dependencies.</li>
       <li>The ONNX surface is the <b>20+ mapped ops</b>. Anything else fails loudly with <code>FE_ERR_SHAPE</code> &mdash; never silently.</li>
       <li><b>AVX2 only.</b> No NEON, no AVX-512. NEON waits for a Pi Zero 2 W+ target.</li>
       <li>Capacities are fixed but configurable: <b>512 nodes / 1024 tensors / 8 dims</b> by default.</li>
       <li>The engine hot path is <b>deliberately single-threaded</b>. The thread pool and the linear IR compiler exist and are tested, but are opt-in.</li>
-      <li>Calibration collects raw <code>max(|x|)</code> activation ranges; <b>percentile smoothing is not built</b>.</li>
-      <li>ESP32 hardware validation is a documented <b>manual step</b>; CI is a compile gate.</li>
+      <li><b>Untrusted FEMD artifacts are not supported.</b> The loader validates structure but has no fuzzer yet.</li>
+      <li><b>Hardware validation is narrow:</b> one ESP32-S3 board and one model. In CI, ESP32 is a compile check. The Raspberry Pi Zero W port is experimental.</li>
+      <li><b>No install target</b> in v0.1.0: build against the source tree.</li>
     </ul>
   </div>
 </section>
@@ -542,6 +556,10 @@ cmake --build build --target mnist_eval   # full 10k test-set accuracy</code></p
         <b>tests/test_engine.c</b><span>The best end-to-end example: build a graph, run it, check the numbers.</span></a>
       <a class="linkcard" href="https://github.com/AaravGupta17/Ferrite/blob/main/CONTRIBUTING.md">
         <b>CONTRIBUTING.md</b><span>Build, test, and commit conventions.</span></a>
+      <a class="linkcard" href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/benchmarks.md">
+        <b>docs/benchmarks.md</b><span>Every recorded number, with its method and machine.</span></a>
+      <a class="linkcard" href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/validation-evidence.md">
+        <b>docs/validation-evidence.md</b><span>What each piece of evidence shows, and what it does not.</span></a>
     </div>
   </div>
 </section>
@@ -552,7 +570,7 @@ cmake --build build --target mnist_eval   # full 10k test-set accuracy</code></p
   <div class="container footer-inner">
     <div>
       <p class="footer-brand">Ferrite</p>
-      <p class="footer-tag">A neural-network inference runtime in 222 KB of C11, with zero dependencies.</p>
+      <p class="footer-tag">A neural-network inference runtime in C11, with no third-party dependencies.</p>
     </div>
     <p class="footer-meta">
       MIT &mdash; &copy; 2026 Aarav Gupta and Armaan Guha &middot;

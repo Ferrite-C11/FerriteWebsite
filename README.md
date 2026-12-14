@@ -1,7 +1,7 @@
 # FerriteWebsite
 
 The project page for [Ferrite](https://github.com/AaravGupta17/Ferrite) — a
-neural-network inference runtime in 222 KB of C11, with zero dependencies.
+neural-network inference runtime in C11, with no third-party dependencies.
 
 ## What's here
 

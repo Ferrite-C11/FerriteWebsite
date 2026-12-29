@@ -16,6 +16,7 @@ index.html    the whole page, in twelve numbered sections
 styles.css    colour tokens for both themes, layout, tables, figures
 main.js       theme switch, contents scroll-spy, copy buttons, syntax highlighter
 favicon.svg   the ferrite-toroid mark
+media/        Figure 0: the recording (WebM and MP4) and its poster image
 .nojekyll     tells GitHub Pages to serve the files as they are
 ```
 

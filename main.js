@@ -30,6 +30,37 @@
     });
   }
 
+  /* -------------------------- hero video ---------------------------
+     Plays by itself unless the reader asks for reduced motion; then it
+     waits on the poster until Play is pressed.
+   ------------------------------------------------------------------ */
+
+  var hero = document.querySelector('.hero-fig video');
+  var heroBtn = document.querySelector('.hero-btn');
+  if (hero && heroBtn) {
+    var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var syncHero = function () {
+      heroBtn.textContent = hero.paused ? 'Play' : 'Pause';
+      heroBtn.setAttribute('aria-label', hero.paused ? 'Play the recording' : 'Pause the recording');
+    };
+    var holdHero = function () {
+      if (!still || !still.matches) return;
+      hero.removeAttribute('autoplay');
+      hero.pause();
+    };
+    hero.addEventListener('play', syncHero);
+    hero.addEventListener('pause', syncHero);
+    heroBtn.addEventListener('click', function () {
+      if (!hero.paused) { hero.pause(); return; }
+      var started = hero.play();
+      if (started && started.catch) started.catch(syncHero);
+    });
+    if (still && still.addEventListener) still.addEventListener('change', holdHero);
+    holdHero();
+    syncHero();
+    heroBtn.hidden = false;
+  }
+
   /* ------------------------ contents toggle -------------------------
      The contents list is always open beside the page on wide screens,
      and folded above it on narrow ones.

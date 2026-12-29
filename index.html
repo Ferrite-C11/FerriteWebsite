@@ -10,7 +10,7 @@
   /* Set the saved theme before first paint. Dark unless the reader chose light. */
   try { if (localStorage.getItem('ferrite-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
 </script>
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 
@@ -64,6 +64,22 @@
     validation is real but narrow, and the <a href="#limitations">limitations</a>
     are listed below.
   </p>
+
+  <figure class="fig hero-fig">
+    <video autoplay muted loop playsinline preload="metadata"
+           poster="media/hero-poster.jpg" width="1280" height="720"
+           aria-describedby="hero-cap">
+      <source src="media/hero.webm" type="video/webm">
+      <source src="media/hero.mp4" type="video/mp4">
+    </video>
+    <div class="hero-foot">
+      <figcaption id="hero-cap"><b>Figure 0.</b> The MNIST model running on an
+        ESP32-S3 under Ferrite. Digits are drawn by a script in Chrome and sent
+        to the board over USB; every prediction and timing is the board's own.
+        Recorded 2026-12-30.</figcaption>
+      <button class="hero-btn" type="button" hidden>Pause</button>
+    </div>
+  </figure>
 </section>
 
 <!-- =========================== 1 FEATURES ========================== -->
@@ -673,6 +689,7 @@ idf.py build flash monitor</code></pre>
     <table class="rev stack">
       <thead><tr><th scope="col">Rev</th><th scope="col">Date</th><th scope="col">Change</th></tr></thead>
       <tbody>
+        <tr><th scope="row">C</th><td>2026-12-30</td><td>Added Figure 0, a recording of MNIST on an ESP32-S3.</td></tr>
         <tr>
           <th scope="row">B</th><td>2026-12-30</td>
           <td>
@@ -705,6 +722,6 @@ idf.py build flash monitor</code></pre>
   </div>
 </footer>
 
-<script src="main.js?v=5"></script>
+<script src="main.js?v=6"></script>
 </body>
 </html>

@@ -68,7 +68,7 @@
 <section id="features" class="sec">
   <h2><span class="n">1</span>Features</h2>
   <ul class="features">
-    <li><b>ONNX import with no dependencies.</b> A hand-written protobuf reader maps 20+ ONNX operators. An unsupported operator, a truncated tensor or an over-rank shape is an error, never a silent reshape.</li>
+    <li><b>ONNX import with no dependencies.</b> A hand-written protobuf reader maps 27 ONNX operators. An unsupported operator, a truncated tensor or an over-rank shape is an error, never a silent reshape.</li>
     <li><b>Graph optimisation.</b> Shape inference, simplification, constant folding, Conv+BatchNorm fusion, common-subexpression elimination and dead-code elimination.</li>
     <li><b>Planned memory.</b> Weights and activations live in buffers the caller provides. Lifetime analysis gives every activation an offset in one activation buffer.</li>
     <li><b>Static execution plan.</b> Kernels are resolved once. A rerun with the same input shape walks a flat array of kernel calls with no re-analysis.</li>
@@ -164,7 +164,7 @@
         <tr><th scope="row">Third-party dependencies</th><td>none</td><td>The runtime links libc only. Python tools (<code>torch</code>, <code>onnxruntime</code>) are for developers and never enter the runtime.</td></tr>
         <tr><th scope="row">Language</th><td>C11</td><td>GCC or Clang. MSVC is rejected at configure time.</td></tr>
         <tr><th scope="row">Build</th><td>CMake 3.16+, Ninja</td><td>No install target in v0.1.0; build against the source tree.</td></tr>
-        <tr><th scope="row">ONNX operators</th><td>20+ mapped</td><td>Anything else fails at load with <code>FE_ERR_SHAPE</code>.</td></tr>
+        <tr><th scope="row">ONNX operators</th><td>27 mapped</td><td>Anything else fails at load with <code>FE_ERR_SHAPE</code>.</td></tr>
         <tr><th scope="row">Model inputs / outputs</th><td>1 / 1</td><td>Per model.</td></tr>
         <tr><th scope="row">Graph capacity</th><td>512 nodes, 1024 tensors, rank 8</td><td>Host defaults; raise with <code>-DFE_MAX_NODES=</code>, <code>-DFE_MAX_TENSORS=</code>, <code>-DFERRITE_MAX_DIMS=</code>.</td></tr>
         <tr><th scope="row">Graph capacity, ESP32</th><td>48 nodes, rank 4</td><td><code>ferrite_compile --target esp32</code> rejects larger graphs at build time.</td></tr>
@@ -207,7 +207,7 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure</code></pre>
   <p>
-    The README counts 45 test entries on Windows/MinGW and 44 on Linux x86-64. The
+    The suite has 47 test entries on Windows/MinGW and 46 on Linux x86-64. The
     default build turns on ASan and UBSan when the toolchain has them. On
     Windows/MinGW, binaries are <code>*.exe</code> files in <code>build/</code>.
   </p>
@@ -623,7 +623,7 @@ idf.py build flash monitor</code></pre>
   <h2><span class="n">10</span>Limitations</h2>
   <ul class="limits">
     <li><b>ONNX Runtime is faster:</b> 1.8&ndash;2.2&times; in the authors' runs on one laptop.</li>
-    <li><b>Operator coverage</b> is the 20+ mapped ONNX operators. Any other operator fails at load with <code>FE_ERR_SHAPE</code>, as do forms no kernel implements: pool padding, <code>ceil_mode</code> and dilations, 1-D pooling, dilated or grouped (non-depthwise) convolution, batched MatMul, N-D Transpose, and Softmax over an axis other than the last.</li>
+    <li><b>Operator coverage</b> is the 27 mapped ONNX operators. Any other operator fails at load with <code>FE_ERR_SHAPE</code>, as do forms no kernel implements: pool padding, <code>ceil_mode</code> and dilations, 1-D pooling, dilated or grouped (non-depthwise) convolution, batched MatMul, N-D Transpose, and Softmax over an axis other than the last.</li>
     <li><b>One input, one output</b> per model.</li>
     <li><b>SIMD is AVX2 only.</b> There is no NEON and no AVX-512.</li>
     <li><b>Fixed capacities:</b> 512 nodes, 1024 tensors and 8 dimensions by default. Exceeding one is a load-time error that names the setting.</li>

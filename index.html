@@ -4,115 +4,219 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ferrite</title>
-<meta name="description" content="A neural-network inference runtime in 222 KB of C11, with zero dependencies.">
+<meta name="description" content="Ferrite is a neural-network inference runtime in C11 with no third-party dependencies. It loads ONNX models and runs them on a CPU using only the C standard library.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>
+  /* Set the saved theme before first paint. Dark unless the reader chose light. */
+  try { if (localStorage.getItem('ferrite-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="topbar">
-  <div class="container topbar-inner">
-    <a class="brand" href="#top">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
-        <circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>
+<header class="runhead">
+  <div class="page runhead-inner">
+    <a class="mark" href="#top" aria-label="Ferrite, top of page">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
       </svg>
-      <span>Ferrite</span>
+      Ferrite
     </a>
-
-    <button class="nav-toggle" aria-expanded="false" aria-controls="nav" aria-label="Menu">
-      <span></span><span></span><span></span>
-    </button>
-
-    <nav id="nav" class="nav">
-      <a href="#why">Why</a>
-      <a href="#demo">Demo</a>
-      <a href="#pipeline">How it works</a>
-      <a href="#architecture">Architecture</a>
-      <a href="#correctness">Correctness</a>
-      <a href="#performance">Performance</a>
-      <a href="#hardware">Hardware</a>
-      <a href="#build">Build</a>
-      <a class="nav-gh" href="https://github.com/AaravGupta17/Ferrite">GitHub &#8599;</a>
-    </nav>
+    <span class="runhead-meta">v0.1.0 &middot; released 2026-12-14 &middot; MIT</span>
+    <a class="runhead-gh" href="https://github.com/AaravGupta17/Ferrite">Source on GitHub</a>
+    <button class="theme-btn" type="button">Light</button>
   </div>
 </header>
 
+<div class="page layout">
+
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#features"><span>1</span>Features</a></li>
+    <li><a href="#description"><span>2</span>Description</a></li>
+    <li><a href="#specs"><span>3</span>Specifications</a></li>
+    <li><a href="#quickstart"><span>4</span>Quick start</a></li>
+    <li><a href="#from-c"><span>5</span>Using Ferrite from C</a></li>
+    <li><a href="#internals"><span>6</span>How it works</a></li>
+    <li><a href="#correctness"><span>7</span>Correctness</a></li>
+    <li><a href="#performance"><span>8</span>Performance</a></li>
+    <li><a href="#platforms"><span>9</span>Platforms</a></li>
+    <li><a href="#limitations"><span>10</span>Limitations</a></li>
+    <li><a href="#docs"><span>11</span>Documentation</a></li>
+    <li><a href="#revisions"><span>12</span>Revision history</a></li>
+  </ol>
+</nav>
+
 <main id="main">
 
-<!-- =============================  HERO  ============================= -->
-<section id="top" class="hero">
-  <div class="container">
-    <p class="eyebrow">C11 &middot; zero dependencies &middot; MIT</p>
-    <h1>Ferrite</h1>
-    <p class="lede">A neural-network inference runtime in <strong>222&nbsp;KB of C11</strong>, with zero dependencies.</p>
-    <p class="sub">
-      It parses ONNX protobufs with its own wire parser, plans activation memory with its own
-      lifetime-aware allocator, and runs hand-written kernels.
-      <span class="nothing">No BLAS. No protobuf library. No SIMD wrapper. Nothing but libc.</span>
-    </p>
+<!-- ============================ TITLE ============================ -->
+<section id="top" class="title-block">
+  <h1>Ferrite</h1>
+  <p class="subtitle">A neural-network inference runtime in C11, with no third-party dependencies.</p>
+  <p class="status">
+    <b>Status:</b> v0.1.0 is the first public release. It is pre-1.0 software. Its
+    validation is real but narrow, and the <a href="#limitations">limitations</a>
+    are listed below.
+  </p>
+</section>
 
-    <div class="cta">
-      <a class="btn btn-primary" href="https://github.com/AaravGupta17/Ferrite">View on GitHub</a>
-      <a class="btn" href="#pipeline">How it works</a>
+<!-- =========================== 1 FEATURES ========================== -->
+<section id="features" class="sec">
+  <h2><span class="n">1</span>Features</h2>
+  <ul class="features">
+    <li><b>ONNX import with no dependencies.</b> A hand-written protobuf reader maps 20+ ONNX operators. An unsupported operator, a truncated tensor or an over-rank shape is an error, never a silent reshape.</li>
+    <li><b>Graph optimisation.</b> Shape inference, simplification, constant folding, Conv+BatchNorm fusion, common-subexpression elimination and dead-code elimination.</li>
+    <li><b>Planned memory.</b> Weights and activations live in buffers the caller provides. Lifetime analysis gives every activation an offset in one activation buffer.</li>
+    <li><b>Static execution plan.</b> Kernels are resolved once. A rerun with the same input shape walks a flat array of kernel calls with no re-analysis.</li>
+    <li><b>Kernels.</b> Scalar reference kernels, plus AVX2/FMA kernels selected at run time by CPUID.</li>
+    <li><b>Quantisation and reduced precision.</b> Symmetric INT8 and INT16, per-tensor or per-channel, dynamic or calibrated static scales. FP16 and BF16 weight storage.</li>
+    <li><b>Device deployment.</b> <code>ferrite_compile</code> turns an ONNX model into an FEMD artifact. The ESP-IDF component runs FEMD artifacts without the ONNX parser.</li>
+    <li><b>Testing.</b> A CTest suite, mandatory ASan/UBSan in CI, libFuzzer on the ONNX parser, a coverage floor and a comparison against ONNX Runtime.</li>
+  </ul>
+</section>
+
+<!-- ========================= 2 DESCRIPTION ========================= -->
+<section id="description" class="sec">
+  <h2><span class="n">2</span>Description</h2>
+  <p>
+    Ferrite loads ONNX models and runs them on a CPU using only the C standard
+    library. It has its own protobuf wire parser, its own graph optimiser, a
+    lifetime-aware activation-memory planner and hand-written kernels. It has no
+    BLAS, no protobuf library and no SIMD wrapper. The same runtime compiles for
+    x86-64 desktops and, as an ESP-IDF component, for ESP32 microcontrollers.
+  </p>
+  <p>
+    It is for people who want to embed inference in a C program, or read how an
+    inference runtime works end to end, without pulling in a large dependency tree.
+    It is not a replacement for ONNX Runtime, which is faster
+    (<a href="#performance">section&nbsp;8</a>).
+  </p>
+
+  <figure class="fig">
+    <div class="fig-scroll">
+      <svg class="block-diagram" viewBox="0 0 720 210" role="img" aria-labelledby="bd-t bd-d">
+        <title id="bd-t">Functional block diagram</title>
+        <desc id="bd-d">An ONNX file passes through four stages, Parse, Optimise, Plan and Execute, and comes out as a flat array of kernel calls. Plan and Execute work inside weight and activation buffers that the caller provides.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="bd-arrowhead"/>
+          </marker>
+        </defs>
+
+        <text x="34" y="66" class="bd-io" text-anchor="middle">.onnx</text>
+        <line x1="58" y1="62" x2="86" y2="62" class="bd-wire" marker-end="url(#arr)"/>
+
+        <rect x="88"  y="36" width="112" height="52" class="bd-box"/>
+        <text x="144" y="60" class="bd-name" text-anchor="middle">Parse</text>
+        <text x="144" y="77" class="bd-dir" text-anchor="middle">importer/</text>
+        <line x1="200" y1="62" x2="228" y2="62" class="bd-wire" marker-end="url(#arr)"/>
+
+        <rect x="230" y="36" width="112" height="52" class="bd-box"/>
+        <text x="286" y="60" class="bd-name" text-anchor="middle">Optimise</text>
+        <text x="286" y="77" class="bd-dir" text-anchor="middle">optim/</text>
+        <line x1="342" y1="62" x2="370" y2="62" class="bd-wire" marker-end="url(#arr)"/>
+
+        <rect x="372" y="36" width="112" height="52" class="bd-box"/>
+        <text x="428" y="60" class="bd-name" text-anchor="middle">Plan</text>
+        <text x="428" y="77" class="bd-dir" text-anchor="middle">planner/</text>
+        <line x1="484" y1="62" x2="512" y2="62" class="bd-wire" marker-end="url(#arr)"/>
+
+        <rect x="514" y="36" width="112" height="52" class="bd-box"/>
+        <text x="570" y="60" class="bd-name" text-anchor="middle">Execute</text>
+        <text x="570" y="77" class="bd-dir" text-anchor="middle">runtime/</text>
+        <line x1="626" y1="62" x2="654" y2="62" class="bd-wire" marker-end="url(#arr)"/>
+        <text x="688" y="58" class="bd-io" text-anchor="middle">kernel</text>
+        <text x="688" y="73" class="bd-io" text-anchor="middle">calls</text>
+
+        <line x1="428" y1="88"  x2="428" y2="130" class="bd-wire dashed"/>
+        <line x1="570" y1="88"  x2="570" y2="130" class="bd-wire dashed"/>
+        <rect x="372" y="130" width="254" height="48" class="bd-box ext"/>
+        <text x="499" y="151" class="bd-name" text-anchor="middle">Caller-provided buffers</text>
+        <text x="499" y="168" class="bd-dir" text-anchor="middle">weights &middot; activations</text>
+
+        <text x="88" y="24" class="bd-dir">host only; compiled out on ESP32</text>
+        <line x1="88" y1="28" x2="342" y2="28" class="bd-bracket"/>
+      </svg>
     </div>
+    <figcaption><b>Figure 1.</b> Functional block diagram. On a device, parsing and optimisation happen ahead of time in <code>ferrite_compile</code>.</figcaption>
+  </figure>
+</section>
 
-    <ul class="stats">
-      <li><span class="stat-n">222 KB</span><span class="stat-l">stripped binary</span></li>
-      <li><span class="stat-n">0</span><span class="stat-l">dependencies</span></li>
-      <li><span class="stat-n">97.52%</span><span class="stat-l">MNIST accuracy</span></li>
-      <li><span class="stat-n">1.5 KB</span><span class="stat-l">peak activations</span></li>
-    </ul>
+<!-- ======================== 3 SPECIFICATIONS ======================= -->
+<section id="specs" class="sec">
+  <h2><span class="n">3</span>Specifications</h2>
+  <p>
+    Every figure here comes from Ferrite's README or
+    <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/benchmarks.md"><code>docs/benchmarks.md</code></a>,
+    with the conditions it was measured under. Timings from one machine do not
+    transfer to another.
+  </p>
+
+  <h3 id="spec-general"><span class="n">3.1</span>General</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Conditions / notes</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Third-party dependencies</th><td>none</td><td>The runtime links libc only. Python tools (<code>torch</code>, <code>onnxruntime</code>) are for developers and never enter the runtime.</td></tr>
+        <tr><th scope="row">Language</th><td>C11</td><td>GCC or Clang. MSVC is rejected at configure time.</td></tr>
+        <tr><th scope="row">Build</th><td>CMake 3.16+, Ninja</td><td>No install target in v0.1.0; build against the source tree.</td></tr>
+        <tr><th scope="row">ONNX operators</th><td>20+ mapped</td><td>Anything else fails at load with <code>FE_ERR_SHAPE</code>.</td></tr>
+        <tr><th scope="row">Model inputs / outputs</th><td>1 / 1</td><td>Per model.</td></tr>
+        <tr><th scope="row">Graph capacity</th><td>512 nodes, 1024 tensors, rank 8</td><td>Host defaults; raise with <code>-DFE_MAX_NODES=</code>, <code>-DFE_MAX_TENSORS=</code>, <code>-DFERRITE_MAX_DIMS=</code>.</td></tr>
+        <tr><th scope="row">Graph capacity, ESP32</th><td>48 nodes, rank 4</td><td><code>ferrite_compile --target esp32</code> rejects larger graphs at build time.</td></tr>
+        <tr><th scope="row">SIMD</th><td>AVX2/FMA</td><td>Chosen at run time by CPUID; scalar fallback. No NEON, no AVX-512.</td></tr>
+        <tr><th scope="row">Threads</th><td>1</td><td>The engine is single-threaded. The thread pool and linear-IR compiler are tested but opt-in.</td></tr>
+        <tr><th scope="row">Numeric types</th><td>FP32; INT8, INT16; FP16, BF16 weights</td><td>FLOAT64 is on by default on the host and rejected on ESP32.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="spec-measured"><span class="n">3.2</span>Measured</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Conditions</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">MNIST test accuracy</th><td class="num">97.52%<br><span class="sub">9752 / 10000</span></td><td>784-128-10 MLP, full test set, Ferrite's own count. Equals PyTorch's count for the same weights; per-image predictions were not compared. Reproduced 2026-12-14.</td></tr>
+        <tr><th scope="row">MNIST weights</th><td class="num">398 KB</td><td>fp32</td></tr>
+        <tr><th scope="row">MNIST activation peak</th><td class="num">1.5 KB</td><td>Activation arena only; excludes the caller's input and output tensors.</td></tr>
+        <tr><th scope="row">AcousticLeakNet planned activations</th><td class="num">896.00 KB</td><td>32.04 MB of weights. 1153.69 KB without reuse, so 22.3% less. The planner's figure, not measured memory use.</td></tr>
+        <tr><th scope="row">AcousticLeakNet latency, Ferrite</th><td class="num">10.8&ndash;12.1 ms</td><td rowspan="2">1 thread, Release, mean of 20 runs after 1 warm-up, 3 runs each, alternating. Intel Core i5-1035G7 laptop, Windows, MinGW GCC 16.2.0, ONNX Runtime 1.30.0, 2026-12-14.</td></tr>
+        <tr><th scope="row">AcousticLeakNet latency, ONNX Runtime</th><td class="num">5.0&ndash;6.1 ms</td></tr>
+        <tr><th scope="row">Agreement with ONNX Runtime</th><td class="num">atol, rtol 1e-4</td><td>14 test models; atol 1e-6 on AcousticLeakNet logits. Bit-identical output is not claimed.</td></tr>
+        <tr><th scope="row">Binary size</th><td class="num">not recorded</td><td>No size is recorded for v0.1.0. Measure your own build with the commands in <a href="#perf-size">8.4</a>.</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
-<!-- =============================  WHY  ============================== -->
-<section id="why" class="section">
-  <div class="container">
-    <p class="eyebrow">The claim</p>
-    <h2>83&times; smaller. 2.3&times; slower. Numerically identical.</h2>
-    <p class="section-lede">
-      Those numbers are measured, not estimated, and every one of them has a command
-      on this page that reproduces it.
-    </p>
+<!-- ========================== 4 QUICK START ========================= -->
+<section id="quickstart" class="sec">
+  <h2><span class="n">4</span>Quick start</h2>
+  <p>
+    You need CMake 3.16 or later, Ninja, and GCC or Clang with C11. Setup for
+    Windows, Linux and macOS is in
+    <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/install.md"><code>docs/install.md</code></a>.
+  </p>
+<pre><code class="language-sh">git clone https://github.com/AaravGupta17/Ferrite.git
+cd Ferrite
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build --output-on-failure</code></pre>
+  <p>
+    The README counts 45 test entries on Windows/MinGW and 44 on Linux x86-64. The
+    default build turns on ASan and UBSan when the toolchain has them. On
+    Windows/MinGW, binaries are <code>*.exe</code> files in <code>build/</code>.
+  </p>
 
-    <div class="table-wrap">
-      <table class="cmp">
-        <thead>
-          <tr><th></th><th class="col-us">Ferrite</th><th>ONNX Runtime</th></tr>
-        </thead>
-        <tbody>
-          <tr><th>Binary</th><td class="col-us"><b>222 KB</b> stripped</td><td>18.4 MB <code>onnxruntime.dll</code></td></tr>
-          <tr><th>Dependencies</th><td class="col-us"><b>none</b></td><td>many</td></tr>
-          <tr><th>MNIST accuracy</th><td class="col-us"><b>97.52%</b> (9752/10000)</td><td>same model, same weights</td></tr>
-          <tr><th>Latency, 1 thread</th><td class="col-us">2.42 ms</td><td><b>1.06 ms</b></td></tr>
-          <tr><th>Agreement</th><td class="col-us"><code>max_abs &#8776; 1e-8</code>, 3 of 7 models <b>bit-exact</b></td><td>reference</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <h3 id="qs-mnist"><span class="n">4.1</span>MNIST demo</h3>
+<pre><code class="language-sh">cmake --build build --target demo_mnist
+./build/demo_mnist</code></pre>
 
-    <p class="note">
-      Ferrite is not trying to beat ONNX Runtime. It is trying to show how much of a
-      modern inference runtime you can rebuild from first principles and still land on
-      the same numbers.
-    </p>
-  </div>
-</section>
-
-<!-- =============================  DEMO  ============================= -->
-<section id="demo" class="section alt">
-  <div class="container">
-    <p class="eyebrow">Proof</p>
-    <h2>See it work</h2>
-    <p class="section-lede">
-      A model trained in PyTorch, exported to ONNX, and executed here by C code that
-      shares nothing with PyTorch or ONNX Runtime.
-    </p>
-
-    <div class="terminal">
-      <div class="terminal-bar"><span></span><span></span><span></span><em>./build/demo_mnist</em></div>
+  <figure class="fig">
 <pre class="plain"><code>                        ++@@##..
                       ..@@@@@@==
                     ..##@@@@@@==
@@ -125,141 +229,172 @@
             ..@@@@##..            ..##@@@@..
 
     Ferrite says: 0   (100.0% confident)   truth: 0  OK
-    0.286 ms
+    1.925 ms
+
+    [... 9 more digits ...]
 
 ---------------------------------------------
   10/10 correct on the embedded samples
-  0.286 ms/inference (mean of 10)
+  1.339 ms/inference (mean of 10)
 
-  model load    0.6 ms
+  model load    6.2 ms
   weights       398 KB
   activations   1.5 KB peak
-  <b class="punch">dependencies  none</b></code></pre>
-    </div>
+  dependencies  none</code></pre>
+    <figcaption><b>Figure 2.</b> Recorded output, Intel Core i5-1035G7 laptop, default (Debug) build. Your timings will differ.</figcaption>
+  </figure>
+  <p>
+    The model is a 784-128-10 MLP trained in PyTorch and exported to ONNX. Ferrite
+    runs it without PyTorch or ONNX Runtime.
+  </p>
 
-    <p class="caption">
-      <strong>1.5 KB of activation memory</strong> for the whole forward pass &mdash; and
-      that last line is printed by the program itself.
-    </p>
-
-    <h3>Reproduce it end to end</h3>
-    <p>Train, export, run, and score the full 10,000-image test set:</p>
-<pre><code class="language-sh">pip install torch                    # torchvision not required
+  <h3 id="qs-train"><span class="n">4.2</span>Train, export and score the full test set</h3>
+<pre><code class="language-sh">pip install torch                    # torchvision is not required
 python tools/train_mnist.py          # trains, reports 97.52%, writes tests/mnist.onnx
 cmake --build build --target mnist_eval
 ./build/mnist_eval tests/mnist.onnx build/mnist-data/test_images.bin build/mnist-data/test_labels.bin</code></pre>
+<pre class="plain"><code>Ferrite MNIST accuracy: 97.52% (9752/10000)</code></pre>
 
-<pre class="plain"><code>Ferrite MNIST accuracy: 97.52% (9752/10000)
-  0.303 ms/image over the full test set
-  3300 images/s single-threaded
-  activations 1.5 KB peak</code></pre>
-
-    <p class="note">
-      Ferrite's accuracy matches PyTorch's to the image. That is Ferrite's own
-      measurement over all 10,000 test images &mdash; not a number copied from the
-      training script.
-    </p>
-  </div>
+  <h3 id="qs-other"><span class="n">4.3</span>Other targets</h3>
+  <p>Demos and benchmarks are excluded from the default build and must be named:</p>
+<pre><code class="language-sh">cmake --build build --target demo          # AcousticLeakNet, a 1-D CNN for pipe-leak detection
+cmake --build build --target bench_model   # latency, per-op profile, memory
+cmake --build build --target bench_avx2    # AVX2 kernels against pinned scalar
+cmake --build build --target run_model     # used by the ONNX Runtime comparison</code></pre>
 </section>
 
-<!-- ===========================  PIPELINE  =========================== -->
-<section id="pipeline" class="section">
-  <div class="container">
-    <p class="eyebrow">Architecture</p>
-    <h2>How it works</h2>
-    <p class="section-lede">An <code>.onnx</code> file goes in; a flat array of kernel calls comes out.</p>
+<!-- ======================== 5 USING FROM C ========================= -->
+<section id="from-c" class="sec">
+  <h2><span class="n">5</span>Using Ferrite from C</h2>
+  <p>
+    This program loads an ONNX model, runs one inference and reads the output. It is
+    a shortened form of
+    <a href="https://github.com/AaravGupta17/Ferrite/blob/main/tools/run_model.c"><code>tools/run_model.c</code></a>.
+    Every call returns an <code>FeStatus</code>; <code>FE_OK</code> is success.
+  </p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include "tensor.h"
+#include "allocator.h"
+#include "graph.h"
+#include "engine.h"
+#include "onnx.h"
 
-    <ol class="pipeline">
-      <li><span class="pin">.onnx</span></li>
-      <li><span class="pstage"><b>1</b> Parse</span></li>
-      <li><span class="pstage"><b>2</b> Optimize</span></li>
-      <li><span class="pstage"><b>3</b> Plan</span></li>
-      <li><span class="pstage"><b>4</b> Execute</span></li>
-      <li><span class="pin">kernel calls</span></li>
-    </ol>
+/* The caller owns all memory: one buffer for weights, one for activations. */
+static unsigned char weights[4 &lt;&lt; 20] __attribute__((aligned(64)));
+static unsigned char scratch[1 &lt;&lt; 20] __attribute__((aligned(64)));
 
-    <div class="cards">
-      <article class="card">
-        <h3><span class="num">1</span> Parse</h3>
-        <p>
-          A hand-rolled protobuf wire reader builds the graph. Unsupported ops fail
-          loudly; a truncated or over-rank tensor is refused, never quietly reshaped.
-        </p>
-      </article>
-      <article class="card">
-        <h3><span class="num">2</span> Optimize</h3>
-        <p>
-          Shape inference &rarr; simplify &rarr; constant-fold &rarr; Conv+BN fusion
-          &rarr; CSE &rarr; dead-code elimination.
-        </p>
-      </article>
-      <article class="card">
-        <h3><span class="num">3</span> Plan</h3>
-        <p>
-          Lifetime analysis assigns every activation an offset into one buffer.
-          AcousticLeakNet's 32 MB of weights run in <b>896 KB</b> of activations,
-          22% below a naive allocation.
-        </p>
-      </article>
-      <article class="card">
-        <h3><span class="num">4</span> Execute</h3>
-        <p>
-          Every node is resolved to a kernel pointer once. A same-shape rerun does
-          <em>zero</em> re-analysis: no dispatch switch, no re-planning, just a walk
-          down a flat array.
-        </p>
-      </article>
-    </div>
+int main(void) {
+    FeGraph g;
+    FeArena arena;
+    FeRuntime rt;
 
-    <h3>The memory planner, in one picture</h3>
-    <p>
-      Every activation has a birth and a death. The planner walks tensors in order of
-      first use and greedily drops each one into the smallest already-freed slot it
-      fits in, extending the high-water mark only when nothing fits. Tensors whose
-      lifetimes never overlap share the same bytes.
-    </p>
+    fe_arena_init(&amp;arena, weights, sizeof weights);
+    if (fe_onnx_load(&amp;g, &amp;arena, "tests/mnist.onnx") != FE_OK) return 1;
+    if (fe_runtime_init(&amp;rt, &amp;g, weights, sizeof weights,
+                        scratch, sizeof scratch) != FE_OK) return 1;
 
-    <figure class="figure">
-      <svg viewBox="0 0 640 234" role="img" aria-labelledby="plan-title plan-desc">
-        <title id="plan-title">Lifetime-aware activation packing</title>
-        <desc id="plan-desc">Five activation tensors with non-overlapping lifetimes are packed into three reused offsets inside a single buffer, instead of five separate allocations.</desc>
+    int in_shape[] = {1, 784}, out_shape[] = {1, 10};
+    FeTensor *in  = fe_tensor_alloc(DTYPE_FLOAT32, 2, in_shape);
+    FeTensor *out = fe_tensor_alloc(DTYPE_FLOAT32, 2, out_shape);
+    if (!in || !out) return 1;
 
-        <line x1="70" y1="196" x2="610" y2="196" stroke="#3a3740" stroke-width="1"/>
-        <text x="70" y="220" class="svg-ax">node 0</text>
-        <text x="340" y="220" class="svg-ax" text-anchor="middle">execution order &#8594;</text>
-        <text x="610" y="220" class="svg-ax" text-anchor="end">node 7</text>
+    float *x = in-&gt;data;                 /* fill with a 28x28 image, 0..1 */
+    for (int i = 0; i &lt; 784; i++) x[i] = 0.0f;
 
-        <text x="60" y="47"  class="svg-ax" text-anchor="end">offset 0</text>
-        <text x="60" y="97"  class="svg-ax" text-anchor="end">+256 B</text>
-        <text x="60" y="147" class="svg-ax" text-anchor="end">+512 B</text>
+    if (fe_runtime_run(&amp;rt, in, out) != FE_OK) return 1;
 
-        <line x1="70" y1="58"  x2="610" y2="58"  stroke="#262327" stroke-width="1"/>
-        <line x1="70" y1="108" x2="610" y2="108" stroke="#262327" stroke-width="1"/>
-        <line x1="70" y1="158" x2="610" y2="158" stroke="#262327" stroke-width="1"/>
+    const float *logits = out-&gt;data;
+    int best = 0;
+    for (int i = 1; i &lt; 10; i++) if (logits[i] &gt; logits[best]) best = i;
+    printf("predicted digit: %d\n", best);
 
-        <rect x="70"  y="28" width="200" height="30" rx="4" class="svg-blk"/>
-        <text x="170" y="48" class="svg-lbl" text-anchor="middle">t0</text>
-        <rect x="290" y="28" width="180" height="30" rx="4" class="svg-blk reuse"/>
-        <text x="380" y="48" class="svg-lbl" text-anchor="middle">t3 &#183; reused</text>
+    fe_tensor_free(in);
+    fe_tensor_free(out);
+    return 0;
+}</code></pre>
 
-        <rect x="140" y="78" width="170" height="30" rx="4" class="svg-blk"/>
-        <text x="225" y="98" class="svg-lbl" text-anchor="middle">t1</text>
-        <rect x="330" y="78" width="280" height="30" rx="4" class="svg-blk reuse"/>
-        <text x="470" y="98" class="svg-lbl" text-anchor="middle">t4 &#183; reused</text>
+  <h3 id="c-cmake"><span class="n">5.1</span>Linking it</h3>
+  <p>
+    v0.1.0 has no install target. Add the source tree as a CMake subdirectory. Its
+    headers are included by bare name, so put its source directories on the include path:
+  </p>
+<pre><code class="language-cmake">add_subdirectory(path/to/Ferrite ferrite)
+add_executable(hello main.c)
+target_link_libraries(hello PRIVATE ferrite_runtime ferrite_importer)
+foreach(dir core graph ops simd planner runtime importer optim tools)
+  target_include_directories(hello PRIVATE path/to/Ferrite/${dir})
+endforeach()
+target_include_directories(hello PRIVATE ${CMAKE_BINARY_DIR}/ferrite/generated)</code></pre>
+  <p>Run the program from the repository root so that <code>tests/mnist.onnx</code> resolves.</p>
+</section>
 
-        <rect x="210" y="128" width="150" height="30" rx="4" class="svg-blk"/>
-        <text x="285" y="148" class="svg-lbl" text-anchor="middle">t2</text>
+<!-- ======================== 6 HOW IT WORKS ========================= -->
+<section id="internals" class="sec">
+  <h2><span class="n">6</span>How it works</h2>
+  <p>An <code>.onnx</code> file goes in; a flat array of kernel calls comes out.</p>
 
-        <line x1="70" y1="172" x2="610" y2="172" stroke="#e3495d" stroke-width="1.5" stroke-dasharray="5 4"/>
-        <text x="610" y="188" class="svg-hw" text-anchor="end">high-water mark &#8212; the entire allocation</text>
+  <dl class="stages">
+    <div><dt><span class="n">1</span>Parse</dt><dd>A protobuf wire reader builds the computation graph. Unsupported operators fail with an error. A truncated or over-rank tensor is refused.</dd></div>
+    <div><dt><span class="n">2</span>Optimise</dt><dd>Shape inference, simplify, constant-fold, Conv+BN fusion, CSE and dead-code elimination.</dd></div>
+    <div><dt><span class="n">3</span>Plan</dt><dd>Lifetime analysis assigns every activation an offset in one buffer. For AcousticLeakNet the planner places 896 KB of activations, 22% less than allocating each separately.</dd></div>
+    <div><dt><span class="n">4</span>Execute</dt><dd>Each node is resolved to a kernel function once. A rerun with the same input shape does no dispatch and no re-planning.</dd></div>
+  </dl>
+
+  <h3 id="int-planner"><span class="n">6.1</span>The activation planner</h3>
+  <p>
+    Every activation is produced by one node and last read by a later one. The
+    planner gives each tensor an offset in a single buffer. Two tensors whose
+    lifetimes never overlap can share the same bytes, so the buffer only has to
+    be as large as the most memory alive at any one time.
+  </p>
+
+  <figure class="fig">
+    <div class="fig-scroll">
+      <svg class="planner" viewBox="0 0 640 236" role="img" aria-labelledby="pl-t pl-d">
+        <title id="pl-t">Lifetime-aware activation packing</title>
+        <desc id="pl-d">Five activation tensors with lifetimes along the execution order are packed into three slots of one buffer. Tensors t3 and t4 reuse slots freed by t0 and t1.</desc>
+        <defs>
+          <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" class="pl-hatch"/>
+          </pattern>
+        </defs>
+
+        <line x1="80" y1="196" x2="610" y2="196" class="pl-axis"/>
+        <text x="80"  y="218" class="pl-ax">node 0</text>
+        <text x="345" y="218" class="pl-ax" text-anchor="middle">execution order</text>
+        <text x="610" y="218" class="pl-ax" text-anchor="end">node 7</text>
+
+        <text x="70" y="48"  class="pl-ax" text-anchor="end">slot A</text>
+        <text x="70" y="98"  class="pl-ax" text-anchor="end">slot B</text>
+        <text x="70" y="148" class="pl-ax" text-anchor="end">slot C</text>
+
+        <rect x="80"  y="28" width="196" height="30" class="pl-blk"/>
+        <text x="178" y="48" class="pl-lbl" text-anchor="middle">t0</text>
+        <rect x="292" y="28" width="178" height="30" class="pl-blk reuse"/>
+        <text x="381" y="48" class="pl-lbl on-hatch" text-anchor="middle">t3, reuses A</text>
+
+        <rect x="148" y="78" width="166" height="30" class="pl-blk"/>
+        <text x="231" y="98" class="pl-lbl" text-anchor="middle">t1</text>
+        <rect x="330" y="78" width="280" height="30" class="pl-blk reuse"/>
+        <text x="470" y="98" class="pl-lbl on-hatch" text-anchor="middle">t4, reuses B</text>
+
+        <rect x="216" y="128" width="148" height="30" class="pl-blk"/>
+        <text x="290" y="148" class="pl-lbl" text-anchor="middle">t2</text>
+
+        <line x1="80" y1="172" x2="610" y2="172" class="pl-hw"/>
+        <text x="610" y="188" class="pl-hwl" text-anchor="end">buffer size = three slots, not five</text>
       </svg>
-      <figcaption>Five activations, three offsets, one buffer. Reset the arena and the next inference reuses all of it.</figcaption>
-    </figure>
+    </div>
+    <figcaption><b>Figure 3.</b> Schematic, not to scale. Five activations share three slots of one buffer.</figcaption>
+  </figure>
 
-    <h3>Two structs carry the whole design</h3>
-    <div class="split">
-      <div>
-        <p>A tensor is a <strong>strided view</strong>, not a buffer. Transpose and reshape rewrite strides; they never touch the data.</p>
+  <h3 id="int-structs"><span class="n">6.2</span>Tensors and arenas</h3>
+  <p>
+    A tensor is a strided view. Transpose and reshape rewrite strides and never copy
+    the data. Memory comes from bump arenas backed by buffers the caller supplies.
+    From <code>core/tensor.h</code> and <code>core/allocator.h</code>:
+  </p>
+  <div class="pair">
 <pre><code class="language-c">typedef struct {
     void    *data;
     FeDtype  dtype;
@@ -269,295 +404,302 @@ cmake --build build --target mnist_eval
     size_t   nbytes;
     bool     owns_data;
 } FeTensor;</code></pre>
-      </div>
-      <div>
-        <p>Memory is a <strong>bump arena</strong>. A weight arena, allocated once at load and never reset. An activation arena, reset after every inference.</p>
 <pre><code class="language-c">typedef struct {
-    unsigned char *base;
-    size_t         size;
-    size_t         offset;  /* current bump pointer */
-    size_t         peak;    /* high-water mark      */
+    unsigned char *base;    /* start of the buffer          */
+    size_t         size;    /* total capacity in bytes       */
+    size_t         offset;  /* current bump pointer          */
+    size_t         peak;    /* high-water mark (for profiling) */
 } FeArena;</code></pre>
-      </div>
-    </div>
-    <p class="note">There is no <code>malloc</code> on the inference path.</p>
   </div>
+
+  <h3 id="int-tree"><span class="n">6.3</span>Source layout</h3>
+  <div class="tbl">
+    <table class="layout-tbl">
+      <thead><tr><th scope="col">Directory</th><th scope="col">Contents</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>core/</code></th><td>strided tensors, arena allocator, serialisation, FP16/BF16, platform layer</td></tr>
+        <tr><th scope="row"><code>graph/</code></th><td>computation-graph IR, tensor registry, topological sort</td></tr>
+        <tr><th scope="row"><code>ops/</code></th><td>matmul, GEMM, elementwise, activations, conv1d/conv2d (im2col), normalisation, pooling, attention</td></tr>
+        <tr><th scope="row"><code>simd/</code></th><td>AVX2 matmul and elementwise kernels behind run-time CPUID, scalar fallback</td></tr>
+        <tr><th scope="row"><code>planner/</code></th><td>tensor-lifetime analysis and buffer reuse</td></tr>
+        <tr><th scope="row"><code>optim/</code></th><td>shape inference, folding, fusion, CSE, DCE</td></tr>
+        <tr><th scope="row"><code>runtime/</code></th><td>the engine, its static execution plan, and the FEMD loader and runner</td></tr>
+        <tr><th scope="row"><code>importer/</code></th><td>the ONNX protobuf parser</td></tr>
+        <tr><th scope="row"><code>quantization/</code></th><td>INT8/INT16 quantisation</td></tr>
+        <tr><th scope="row"><code>parallel/</code>, <code>compiler/</code></th><td>a thread pool with row-parallel GEMM, and a linear IR (both tested, both opt-in)</td></tr>
+        <tr><th scope="row"><code>tools/</code></th><td>demos, benchmarks, <code>ferrite_compile</code> and the ONNX Runtime comparison scripts</td></tr>
+        <tr><th scope="row"><code>tests/</code></th><td>the CTest suite and its test models</td></tr>
+        <tr><th scope="row"><code>fuzz/</code></th><td>libFuzzer harnesses and seed corpora for the ONNX parser and the FEMD loader</td></tr>
+        <tr><th scope="row"><code>idf/</code></th><td>the ESP-IDF component and a demo project</td></tr>
+        <tr><th scope="row"><code>acousticferrite/</code></th><td>the ESP32-S3 validation model, firmware and checkers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Library dependencies point downward only.</p>
+
+  <h3 id="int-options"><span class="n">6.4</span>Build options</h3>
+  <p>Subsystems are CMake options, so a device build compiles only what it runs. All default to <code>ON</code> except where noted.</p>
+<pre><code class="language-sh">-DFERRITE_ENABLE_IMPORTER=OFF    # drop the ONNX parser
+-DFERRITE_ENABLE_OPTIM=OFF       # drop the optimisation passes
+-DFERRITE_ENABLE_COMPILER=OFF    # drop the linear IR
+-DFERRITE_ENABLE_PARALLEL=OFF    # drop the thread pool
+-DFERRITE_ENABLE_QUANT=OFF       # drop quantisation kernels
+-DFERRITE_ENABLE_PROFILER=OFF    # drop the timing profiler
+-DFERRITE_ENABLE_AVX2=OFF        # scalar kernels only
+-DFERRITE_ENABLE_FLOAT64=OFF     # no double-precision tensors
+-DFERRITE_SANITIZE=OFF           # no ASan/UBSan (Release benchmarks)</code></pre>
 </section>
 
-<!-- =========================  ARCHITECTURE  ========================= -->
-<section id="architecture" class="section alt">
-  <div class="container">
-    <p class="eyebrow">The layers</p>
-    <h2>Eleven libraries, pointing one way</h2>
-
-    <div class="table-wrap">
-      <table class="layers">
-        <thead><tr><th>Layer</th><th>Contents</th></tr></thead>
-        <tbody>
-          <tr><th><code>core/</code></th><td>strided tensors, arena allocator, serialization, FP16/BF16, platform seam</td></tr>
-          <tr><th><code>graph/</code></th><td>computation-graph IR, tensor registry, Kahn topological sort</td></tr>
-          <tr><th><code>ops/</code></th><td>matmul/linear, elementwise, activations, GEMM, conv1d/conv2d (im2col), norms, pooling, attention</td></tr>
-          <tr><th><code>simd/</code></th><td>AVX2 tiled matmul + elementwise behind runtime CPUID, scalar fallback</td></tr>
-          <tr><th><code>planner/</code></th><td>tensor-lifetime analysis + greedy buffer reuse</td></tr>
-          <tr><th><code>optim/</code></th><td>shape inference, folding, fusion, CSE, DCE</td></tr>
-          <tr><th><code>runtime/</code></th><td>the engine and its static execution plan</td></tr>
-          <tr><th><code>importer/</code></th><td>the ONNX protobuf parser</td></tr>
-          <tr><th><code>quantization/</code></th><td>symmetric INT8/INT16, per-tensor and per-channel, dynamic and static</td></tr>
-          <tr><th><code>compiler/</code>, <code>parallel/</code></th><td>linear IR; thread pool + row-parallel GEMM (both opt-in)</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <blockquote class="pull">Dependencies point downward only.</blockquote>
-  </div>
-</section>
-
-<!-- ============================  RULES  ============================= -->
-<section id="rules" class="section">
-  <div class="container">
-    <p class="eyebrow">Constraints</p>
-    <h2>The rules the code is held to</h2>
-
-    <div class="cards rules">
-      <article class="card"><h3>No allocation in hot paths</h3><p>Kernels never <code>malloc</code>. Only <code>fe_conv1d</code> allocates, and it frees its scratch after use.</p></article>
-      <article class="card"><h3>Views over copies</h3><p>Transpose and reshape rewrite strides. They never copy data.</p></article>
-      <article class="card"><h3>Arenas over per-tensor malloc</h3><p>Two arenas, two lifetimes. Freeing an inference is a single pointer reset.</p></article>
-      <article class="card"><h3>Correctness first, speed second</h3><p>The naive matmul is kept deliberately, as the oracle that validates the AVX2 kernel. Don't optimize it away.</p></article>
-      <article class="card"><h3>One test per subsystem</h3><p>The git history shows one subsystem per commit, each with its own test.</p></article>
-      <article class="card accent"><h3>Fail loudly</h3><p>An unsupported op, an over-rank tensor, a truncated field &mdash; all return an error naming the problem. Nothing is silently dropped, truncated, or skipped.</p></article>
-    </div>
-
-    <blockquote class="pull">
-      Zero dependencies. Ferrite links libc and nothing else. A pull request that adds a
-      third-party library &mdash; however good &mdash; will be declined, because the
-      absence of dependencies <em>is</em> the project.
-      <cite>CONTRIBUTING.md</cite>
-    </blockquote>
-  </div>
-</section>
-
-<!-- =========================  CORRECTNESS  ========================== -->
-<section id="correctness" class="section alt">
-  <div class="container">
-    <p class="eyebrow">Verification</p>
-    <h2>Correctness</h2>
-    <p class="section-lede">Being small is worthless if the numbers are wrong.</p>
-
-    <p>Ferrite is checked against ONNX Runtime on every push:</p>
+<!-- ========================= 7 CORRECTNESS ========================= -->
+<section id="correctness" class="sec">
+  <h2><span class="n">7</span>Correctness</h2>
+  <p>Ferrite's outputs are compared with ONNX Runtime's on the same models and the same seeded inputs:</p>
 <pre><code class="language-sh">pip install onnxruntime onnx numpy
 python tools/golden_gen.py
+cmake --build build --target run_model
 python tools/golden_compare.py --run-model build/run_model</code></pre>
 
-    <p>
-      Seven models &mdash; MLP, mini-CNN, Conv+BN fusion, LayerNorm MLP, MNIST, and a
-      real 32 MB 1D-CNN &mdash; run through both runtimes with identical seeded input.
-      Worst observed disagreement is <code>max_abs &#8776; 1e-8</code>; three models are
-      <b>bit-exact</b>.
-    </p>
+  <p>The comparison set has 14 models:</p>
+  <ul class="plain-list">
+    <li>an MLP, a mini-CNN, a Conv+BN network and a LayerNorm MLP;</li>
+    <li>the MNIST model;</li>
+    <li>a 32 MB 1-D CNN (AcousticLeakNet), compared on both softmax and logits;</li>
+    <li>five Gemm-attribute variants;</li>
+    <li>two PyTorch <code>nn.Linear</code> exports.</li>
+  </ul>
+  <p>
+    A model passes when its outputs are within <code>atol</code> 1e-4 and
+    <code>rtol</code> 1e-4 of ONNX Runtime's (<code>atol</code> 1e-6 for the
+    AcousticLeakNet logits). The two PyTorch exports need <code>torch</code> and
+    <code>onnxscript</code>, which CI does not install, so CI compares 12 models and
+    reports the other two as <code>SKIP</code>. All 14 passed in a local run with
+    <code>torch</code> installed.
+  </p>
 
-    <div class="cards guards">
-      <article class="card"><h3>Sanitizers, mandatory</h3><p>ASan and UBSan are on by default, and a dedicated CI leg fails the build if they are ever silently dropped.</p></article>
-      <article class="card"><h3>Fuzzing the parser</h3><p>libFuzzer against the ONNX wire reader with a persistent corpus. Every truncated prefix and random byte flip either loads cleanly or fails loudly &mdash; no crash, no hang.</p></article>
-      <article class="card"><h3>An error contract</h3><p>A test deliberately triggers every documented <code>FE_ERR_*</code> path across the public API and asserts outputs are untouched on failure.</p></article>
-      <article class="card"><h3>Gates that bite</h3><p>A coverage floor and a perf gate diffing against a committed per-CPU baseline, alongside a cross-compile leg that runs the full suite under QEMU.</p></article>
-    </div>
-  </div>
+  <h3 id="corr-ci"><span class="n">7.1</span>Continuous integration</h3>
+  <p>CI runs on every push to <code>main</code> and on every pull request:</p>
+  <ul class="plain-list">
+    <li>Debug build and tests with GCC and with Clang;</li>
+    <li>a mandatory ASan/UBSan job, and a ThreadSanitizer job for concurrent planning;</li>
+    <li>a Windows/MinGW job and a Release <code>-Werror</code> job;</li>
+    <li>libFuzzer runs on the ONNX parser and on the FEMD loader;</li>
+    <li>a coverage floor of 70% of lines in <code>core/</code>, <code>graph/</code> and <code>ops/</code>;</li>
+    <li>the ONNX Runtime comparison above;</li>
+    <li>a perf check against a committed baseline, on runner CPUs that have one;</li>
+    <li>an ESP32-S3 compile check in the <code>espressif/idf:v5.4.4</code> container.</li>
+  </ul>
+  <p>A Raspberry Pi job also runs. It is experimental and does not gate the workflow.</p>
 </section>
 
-<!-- =========================  PERFORMANCE  ========================== -->
-<section id="performance" class="section">
-  <div class="container">
-    <p class="eyebrow">Measurements</p>
-    <h2>Performance, honestly</h2>
+<!-- ========================= 8 PERFORMANCE ========================= -->
+<section id="performance" class="sec">
+  <h2><span class="n">8</span>Performance</h2>
+  <p>ONNX Runtime is faster. These numbers show by how much, and on what.</p>
 
+  <h3 id="perf-ort"><span class="n">8.1</span>Against ONNX Runtime</h3>
 <pre><code class="language-sh">cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFERRITE_SANITIZE=OFF
 cmake --build build-release --target bench_model
 ./build-release/bench_model
-python tools/bench_onnxruntime.py     # the same model, same input, same timing</code></pre>
-
-    <p>On AcousticLeakNet (AMD Ryzen 5 5600, single-threaded):</p>
-    <div class="table-wrap">
-      <table class="cmp">
-        <thead><tr><th></th><th class="col-us">Ferrite</th><th>ONNX Runtime</th></tr></thead>
-        <tbody>
-          <tr><th>Latency</th><td class="col-us">2.42 ms</td><td><b>1.06 ms</b></td></tr>
-          <tr><th>Binary</th><td class="col-us"><b>222 KB</b></td><td>18.4 MB</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <p>
-      <b>ONNX Runtime is faster, and that is the expected result</b> &mdash; it is a
-      mature runtime with years of kernel tuning behind it. Ferrite's claim is that you
-      can get within ~2.3&times; of it, numerically identical, in 1/83rd the binary and
-      with no dependencies at all.
-    </p>
-
-    <h3>Where the hand-written SIMD pays off</h3>
-    <p>Against Ferrite's own scalar reference:</p>
-    <div class="table-wrap">
-      <table class="bench">
-        <thead><tr><th>Kernel</th><th>naive</th><th>AVX2</th><th>ratio</th></tr></thead>
-        <tbody>
-          <tr><th>MatMul 256&sup3;</th><td>6.92 ms</td><td>1.45 ms</td><td class="ratio">4.78&times;</td></tr>
-          <tr><th>Elementwise add, 1M floats</th><td>0.75 ms</td><td>0.19 ms</td><td class="ratio">3.92&times;</td></tr>
-          <tr><th>GEMM base vs scalar transB</th><td>22.09 ms</td><td>1.41 ms</td><td class="ratio">15.65&times;</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="callout">
-      <h3>And where it does not</h3>
-      <p>
-        On the <code>[1 &times; 65536 &times; 128]</code> GEMV in AcousticLeakNet, the tiled
-        AVX2 kernel is <b>0.4&times;</b> &mdash; <em>slower</em> than scalar, because a
-        single output row gives the packing cost nothing to amortize against. The
-        dispatcher routes <code>M == 1</code> to scalar for exactly this reason.
-      </p>
-    </div>
+python tools/bench_onnxruntime.py     # the same model, input and timing method</code></pre>
+  <div class="tbl">
+    <table class="nums">
+      <caption>AcousticLeakNet, 1 thread, Release, mean of 20 runs after 1 warm-up. Intel Core i5-1035G7 laptop, Windows, MinGW GCC 16.2.0, ONNX Runtime 1.30.0, 2026-12-14. Runtimes alternated.</caption>
+      <thead><tr><th scope="col"></th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Ferrite</th><td>10.774 ms</td><td>12.143 ms</td><td>10.898 ms</td></tr>
+        <tr><th scope="row">ONNX Runtime 1.30.0</th><td>6.110 ms</td><td>6.057 ms</td><td>4.976 ms</td></tr>
+        <tr class="ratio-row"><th scope="row">Ferrite / ONNX Runtime</th><td>1.76</td><td>2.00</td><td>2.19</td></tr>
+      </tbody>
+    </table>
   </div>
+  <p>
+    ONNX Runtime was 1.8&ndash;2.2&times; faster in these runs, which is what you would
+    expect from a mature, heavily tuned runtime. Laptop timings vary from run to run,
+    and the ratio on other machines will differ; run the commands above on yours.
+  </p>
+
+  <h3 id="perf-avx2"><span class="n">8.2</span>AVX2 kernels against the scalar reference</h3>
+  <div class="tbl">
+    <table class="nums">
+      <caption><code>bench_avx2</code>, Release, GitHub-hosted <code>ubuntu-latest</code> runner. These are the committed perf baseline (<code>bench/baseline.json</code>). The naive side is pinned scalar code the compiler cannot vectorise.</caption>
+      <thead><tr><th scope="col">Kernel</th><th scope="col">naive</th><th scope="col">AVX2</th><th scope="col">ratio</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">MatMul 256&sup3;</th><td>6.92 ms</td><td>1.45 ms</td><td>4.78&times;</td></tr>
+        <tr><th scope="row">Elementwise add, 1M floats</th><td>0.75 ms</td><td>0.19 ms</td><td>3.92&times;</td></tr>
+        <tr><th scope="row">GEMM, AVX2 vs scalar transB</th><td>22.09 ms</td><td>1.41 ms</td><td>15.65&times;</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Against the same naive loop compiled at <code>-O3</code>, which GCC
+    auto-vectorises with SSE, the AVX2 MatMul 256&sup3; kernel was 2.444&times;
+    faster (95% CI 2.408&ndash;2.471&times;): the median of 150 paired samples under
+    a protocol written before the run, on one i5-1035G7 laptop under WSL2. It is a
+    kernel figure, not an end-to-end one.
+  </p>
+
+  <h3 id="perf-gemv"><span class="n">8.3</span>Where AVX2 is slower</h3>
+  <p>
+    On the <code>[1 &times; 65536 &times; 128]</code> GEMV in AcousticLeakNet, the tiled
+    AVX2 kernel ran at 0.3&ndash;0.4&times; the speed of the <code>-O3</code> scalar
+    loop. With one output row, the packing cost has nothing to amortise against. The
+    dispatcher routes <code>M == 1</code> to scalar for this reason.
+  </p>
+
+  <h3 id="perf-size"><span class="n">8.4</span>Binary size</h3>
+  <p>Sizes depend on the commit, compiler and flags, and none is recorded for v0.1.0. To measure yours:</p>
+<pre><code class="language-sh">cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFERRITE_SANITIZE=OFF
+cmake --build build-release --target run_model
+strip -o /tmp/rm_stripped build-release/run_model &amp;&amp; ls -l /tmp/rm_stripped</code></pre>
+  <p>Methods and every recorded number: <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/benchmarks.md"><code>docs/benchmarks.md</code></a>.</p>
 </section>
 
-<!-- ==========================  HARDWARE  ============================ -->
-<section id="hardware" class="section alt">
-  <div class="container">
-    <p class="eyebrow">Portability</p>
-    <h2>It runs on hardware you have lying around</h2>
+<!-- ========================== 9 PLATFORMS ========================== -->
+<section id="platforms" class="sec">
+  <h2><span class="n">9</span>Platforms</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th scope="col">Platform</th><th scope="col">Status in v0.1.0</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Linux x86-64 (GCC, Clang)</th><td><span class="st st-ok">Supported</span> Full test suite in CI.</td></tr>
+        <tr><th scope="row">Windows x86-64 (MinGW-w64 GCC)</th><td><span class="st st-ok">Supported</span> Full test suite in CI. MSVC is not supported.</td></tr>
+        <tr><th scope="row">ESP32-S3 (ESP-IDF v5.4.4)</th><td><span class="st st-part">One board</span> Device runtime validated on one board (9.2). Compile check in CI.</td></tr>
+        <tr><th scope="row">ESP32 (ESP32-WROOM-32)</th><td><span class="st st-part">One run</span> One MLP run on one board, September 2026.</td></tr>
+        <tr><th scope="row">Raspberry Pi Zero W</th><td><span class="st st-no">Experimental</span> Not validated. The cross-build currently fails, and the toolchain produces ARMv7 code, not ARMv6.</td></tr>
+      </tbody>
+    </table>
+  </div>
 
-    <div class="cards two">
-      <article class="card">
-        <h3>Raspberry Pi Zero W</h3>
-        <p>ARMv6 hard-float cross build. The full test suite runs under QEMU in CI &mdash; nothing to flash.</p>
-<pre><code class="language-sh">cmake -S . -B build-pi -G Ninja \
-    -DCMAKE_TOOLCHAIN_FILE=cmake/raspberry-pi-zero-w.toolchain.cmake
-cmake --build build-pi
-ctest --test-dir build-pi</code></pre>
-      </article>
-      <article class="card">
-        <h3>ESP32</h3>
-        <p>An ESP-IDF component compiling the <em>device runtime</em> only: scalar kernels, planner, engine, quantization. The ONNX parser is compiled out.</p>
+  <h3 id="plat-device"><span class="n">9.1</span>Deploying to a device</h3>
+  <p>
+    On ESP32 targets only the device runtime is compiled: scalar kernels, planner,
+    engine and quantisation. Models arrive as FEMD artifacts, not ONNX.
+    <code>ferrite_compile</code> does the parsing, optimisation and planning on your
+    workstation; the device loads the artifact with <code>fe_model_load_mem</code> and
+    runs it with <code>fe_model_run</code>. <code>--emit-header</code> writes the
+    artifact as a C byte array, and <code>--target esp32</code> rejects FLOAT64
+    models and graphs over the device limits.
+  </p>
 <pre><code class="language-sh">cd idf/demo
 idf.py set-target esp32s3
 idf.py build flash monitor</code></pre>
-      </article>
-    </div>
+  <p>
+    See <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/esp32-port.md"><code>docs/esp32-port.md</code></a>
+    and the format specification,
+    <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/FEMD_FORMAT.md"><code>docs/FEMD_FORMAT.md</code></a>.
+  </p>
 
-    <h3>Compile the model, not on the device</h3>
-    <p>
-      <code>ferrite_compile</code> does the parsing, shape inference, optimization, and
-      memory planning on your workstation and writes a <b>FEMD</b> artifact: a
-      self-contained, fully-planned model with its weights inline and its memory plan
-      already resolved.
-    </p>
-<pre><code class="language-sh">ferrite_compile model.onnx model.femd [--in-shape WxHxC] [--emit-header]
-                                     [--target esp32] [--max-nodes N]</code></pre>
-    <p>
-      The device then loads it with <code>fe_model_load</code> and runs it with
-      <code>fe_model_run</code> &mdash; no ONNX parser, no shape inference, no optimizer
-      on the target. <code>--emit-header</code> writes the artifact as a C byte array
-      for flash-mapped deployment.
-    </p>
+  <h3 id="plat-s3"><span class="n">9.2</span>ESP32-S3 validation</h3>
+  <p>
+    The authors validated one model on one physical board: an ESP32-S3 (QFN56, rev
+    v0.2, 16 MB flash, PSRAM not used) running AcousticLeakNet-Micro, a 28-node 1-D
+    CNN, on a 12-window synthetic input bank. On 2026-12-14, firmware built from the
+    release source was checked against criteria fixed on 2026-12-08. Result:
+    <b>overall pass</b>.
+  </p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Raw outputs, 12 windows</th><td>identical to the reference run</td></tr>
+        <tr><th scope="row">Max |device &minus; host|</th><td class="num-inline">1.140e-05 (tolerance 1e-4); all signs agree</td></tr>
+        <tr><th scope="row">Free heap, 366 inference calls</th><td class="num-inline">constant, 253,788 B</td></tr>
+        <tr><th scope="row">Main-task stack, minimum free</th><td class="num-inline">4,232 of 8,192 B</td></tr>
+        <tr><th scope="row">Mean latency per inference</th><td class="num-inline">47,365.9 &micro;s (reference run: 47,365.8 &micro;s)</td></tr>
+      </tbody>
+    </table>
   </div>
+  <p>
+    This shows that one board reproduces its own results with firmware built from the
+    release source. It does not cover other boards, power cycles, temperatures,
+    models or input distributions, and no independent reproduction has been reported.
+    To try it on your board:
+    <a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/esp32s3/REPRODUCE.md"><code>docs/esp32s3/REPRODUCE.md</code></a>.
+  </p>
 </section>
 
-<!-- ============================  BUILD  ============================= -->
-<section id="build" class="section">
-  <div class="container">
-    <p class="eyebrow">Get started</p>
-    <h2>Build and test</h2>
-
-<pre><code class="language-sh">cmake -S . -B build -G Ninja                  # GCC or Clang; C11
-cmake --build build                           # 18 test binaries
-ctest --test-dir build --output-on-failure    # 19 entries</code></pre>
-
-    <p>
-      Default flags are <code>-Wall -Wextra -fsanitize=address,undefined</code>, and
-      sanitizer availability is probed at configure time.
-      <b>GCC or Clang only</b> &mdash; MSVC is a hard configure error, because the
-      project needs the POSIX clock and the sanitizers. Use MinGW, MSYS2, or WSL.
-    </p>
-
-    <h3>Run the demos</h3>
-<pre><code class="language-sh">cmake --build build --target demo_mnist   # MNIST, ASCII-art digits
-cmake --build build --target demo         # AcousticLeakNet, a real 1D-CNN
-cmake --build build --target bench_model  # latency, per-op profile, memory
-cmake --build build --target mnist_eval   # full 10k test-set accuracy</code></pre>
-
-    <h3>Turn subsystems off</h3>
-    <p>
-      Nine options gate the optional halves of the project, so a device build compiles
-      only what it actually runs:
-    </p>
-<pre><code class="language-sh">-DFERRITE_ENABLE_IMPORTER=OFF   # drop the ONNX parser (device builds)
--DFERRITE_ENABLE_OPTIM=OFF      # drop the optimization passes
--DFERRITE_ENABLE_AVX2=OFF       # scalar kernels only
--DFERRITE_ENABLE_PROFILER=OFF   # drop the timing profiler</code></pre>
-    <p>
-      Capacities are cache variables too: <code>-DFE_MAX_NODES=</code>,
-      <code>-DFE_MAX_TENSORS=</code>, <code>-DFERRITE_MAX_DIMS=</code>. Exceeding one is
-      a loud load-time error naming the knob, never a truncated shape.
-    </p>
-
-    <div class="win-note">
-      <b>Windows / MinGW:</b> binaries land as <code>*.exe</code> in <code>build/</code>
-      and copy <code>libwinpthread-1.dll</code> beside themselves. Run through CTest or
-      from <code>build/</code>.
-    </div>
-  </div>
+<!-- ========================= 10 LIMITATIONS ======================== -->
+<section id="limitations" class="sec">
+  <h2><span class="n">10</span>Limitations</h2>
+  <ul class="limits">
+    <li><b>ONNX Runtime is faster:</b> 1.8&ndash;2.2&times; in the authors' runs on one laptop.</li>
+    <li><b>Operator coverage</b> is the 20+ mapped ONNX operators. Any other operator fails at load with <code>FE_ERR_SHAPE</code>, as do forms no kernel implements: pool padding, <code>ceil_mode</code> and dilations, 1-D pooling, dilated or grouped (non-depthwise) convolution, batched MatMul, N-D Transpose, and Softmax over an axis other than the last.</li>
+    <li><b>One input, one output</b> per model.</li>
+    <li><b>SIMD is AVX2 only.</b> There is no NEON and no AVX-512.</li>
+    <li><b>Fixed capacities:</b> 512 nodes, 1024 tensors and 8 dimensions by default. Exceeding one is a load-time error that names the setting.</li>
+    <li><b>Single-threaded engine.</b> The thread pool and the linear-IR compiler are tested but opt-in.</li>
+    <li><b>No install target or packaged headers.</b> Build against the source tree (<a href="#c-cmake">5.1</a>).</li>
+    <li><b>Untrusted FEMD artifacts are not supported.</b> The loader validates structure and is fuzzed, but does not validate node attributes.</li>
+    <li><b>Hardware validation is narrow.</b> ESP32-S3: one board, one model. ESP32 in CI is a compile check only. The Raspberry Pi Zero W port is experimental.</li>
+    <li><b>Benchmarks come from single machines.</b> Each is labelled with the hardware it ran on.</li>
+  </ul>
 </section>
 
-<!-- =========================  LIMITATIONS  ========================== -->
-<section id="limitations" class="section alt">
-  <div class="container">
-    <p class="eyebrow">Trade-offs</p>
-    <h2>Honest limitations</h2>
-    <p class="section-lede">
-      Every one of these is a deliberate choice with a cost attached. They are listed
-      here for the same reason they are listed in the README.
-    </p>
-
-    <ul class="limits">
-      <li><b>ONNX Runtime is ~2.3&times; faster.</b> Ferrite trades speed for size and simplicity.</li>
-      <li>The ONNX surface is the <b>20+ mapped ops</b>. Anything else fails loudly with <code>FE_ERR_SHAPE</code> &mdash; never silently.</li>
-      <li><b>AVX2 only.</b> No NEON, no AVX-512. NEON waits for a Pi Zero 2 W+ target.</li>
-      <li>Capacities are fixed but configurable: <b>512 nodes / 1024 tensors / 8 dims</b> by default.</li>
-      <li>The engine hot path is <b>deliberately single-threaded</b>. The thread pool and the linear IR compiler exist and are tested, but are opt-in.</li>
-      <li>Calibration collects raw <code>max(|x|)</code> activation ranges; <b>percentile smoothing is not built</b>.</li>
-      <li>ESP32 hardware validation is a documented <b>manual step</b>; CI is a compile gate.</li>
-    </ul>
+<!-- ======================== 11 DOCUMENTATION ======================= -->
+<section id="docs" class="sec">
+  <h2><span class="n">11</span>Documentation</h2>
+  <div class="tbl">
+    <table class="docs-tbl">
+      <tbody>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/install.md">docs/install.md</a></th><td>Installing the toolchain on Windows, Linux and macOS</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/getting-started.md">docs/getting-started.md</a></th><td>Building, testing, and running the demos and benchmarks</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/guide.md">docs/guide.md</a></th><td>How every subsystem works and connects</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/deep-dive.md">docs/deep-dive.md</a></th><td>Long-form internals, down to byte layouts</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/FEMD_FORMAT.md">docs/FEMD_FORMAT.md</a></th><td>The FEMD model-artifact format</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/esp32-port.md">docs/esp32-port.md</a></th><td>The ESP-IDF component and ESP32 deployment</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/benchmarks.md">docs/benchmarks.md</a></th><td>Benchmark methods and recorded results</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/validation-evidence.md">docs/validation-evidence.md</a></th><td>What each piece of evidence shows, and what it does not</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/tests/test_engine.c">tests/test_engine.c</a></th><td>A complete end-to-end example of the public API</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a></th><td>Build, tests, coding rules, and how to report a model that will not load</td></tr>
+        <tr><th scope="row"><a href="https://github.com/AaravGupta17/Ferrite/blob/main/CHANGELOG.md">CHANGELOG.md</a></th><td>Changes in this release and the versioning policy</td></tr>
+      </tbody>
+    </table>
   </div>
+  <p>
+    Contributions are welcome, with one rule above the others: Ferrite links libc and
+    nothing else, and a pull request that adds a third-party library will be declined.
+    Report security issues privately, as described in
+    <a href="https://github.com/AaravGupta17/Ferrite/blob/main/SECURITY.md"><code>SECURITY.md</code></a>.
+  </p>
 </section>
 
-<!-- ========================  START READING  ========================= -->
-<section id="reading" class="section">
-  <div class="container">
-    <p class="eyebrow">Next</p>
-    <h2>Where to start reading</h2>
-    <div class="links">
-      <a class="linkcard" href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/guide.md">
-        <b>docs/guide.md</b><span>How every subsystem works and connects.</span></a>
-      <a class="linkcard" href="https://github.com/AaravGupta17/Ferrite/blob/main/docs/deep-dive.md">
-        <b>docs/deep-dive.md</b><span>Long-form internals, down to byte layouts.</span></a>
-      <a class="linkcard" href="https://github.com/AaravGupta17/Ferrite/blob/main/tests/test_engine.c">
-        <b>tests/test_engine.c</b><span>The best end-to-end example: build a graph, run it, check the numbers.</span></a>
-      <a class="linkcard" href="https://github.com/AaravGupta17/Ferrite/blob/main/CONTRIBUTING.md">
-        <b>CONTRIBUTING.md</b><span>Build, test, and commit conventions.</span></a>
-    </div>
+<!-- ======================= 12 REVISION HISTORY ===================== -->
+<section id="revisions" class="sec">
+  <h2><span class="n">12</span>Revision history</h2>
+  <p>Changes to this page. Ferrite's own history is in its <a href="https://github.com/AaravGupta17/Ferrite/blob/main/CHANGELOG.md">changelog</a>.</p>
+  <div class="tbl">
+    <table class="rev">
+      <thead><tr><th scope="col">Rev</th><th scope="col">Date</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row">B</th><td>2026-12-30</td>
+          <td>
+            Brought in line with v0.1.0 and <code>docs/benchmarks.md</code>. Removed
+            figures that Ferrite has withdrawn because their raw output was not kept
+            and they have not been reproduced:
+            <ul class="withdrawn">
+              <li><s>222 KB stripped binary, 18.4 MB <code>onnxruntime.dll</code>, &ldquo;83&times; smaller&rdquo;</s>. No size is recorded for v0.1.0.</li>
+              <li><s>2.42 ms against 1.06 ms on an AMD Ryzen 5 5600, &ldquo;2.3&times; slower&rdquo;</s>. Replaced by the i5-1035G7 runs in 8.1.</li>
+              <li><s>0.286 ms and 0.303 ms MNIST timings</s>. Replaced by the recorded Debug output in Figure 2.</li>
+              <li><s>max_abs &asymp; 1e-8, 3 of 7 models bit-exact</s>. Replaced by the 14-model tolerance in section 7; bit-identical output is not claimed.</li>
+              <li><s>Raspberry Pi Zero W suite running under QEMU</s>. The port is experimental and the cross-build fails.</li>
+            </ul>
+          </td>
+        </tr>
+        <tr><th scope="row">A</th><td>2026-09-22</td><td>First version of the page.</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
 </main>
+</div>
 
-<footer class="footer">
-  <div class="container footer-inner">
-    <div>
-      <p class="footer-brand">Ferrite</p>
-      <p class="footer-tag">A neural-network inference runtime in 222 KB of C11, with zero dependencies.</p>
-    </div>
-    <p class="footer-meta">
-      MIT &mdash; &copy; 2026 Aarav Gupta and Armaan Guha &middot;
-      <a href="https://github.com/AaravGupta17/Ferrite">github.com/AaravGupta17/Ferrite</a>
-    </p>
+<footer class="foot">
+  <div class="page foot-inner">
+    <p>Ferrite is MIT-licensed. &copy; 2026 Aarav Gupta and Armaan Guha.</p>
+    <p><a href="https://github.com/AaravGupta17/Ferrite">github.com/AaravGupta17/Ferrite</a></p>
+    <p class="foot-note">This page has no build step, no webfont and no third-party code.</p>
   </div>
 </footer>
 

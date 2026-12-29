@@ -1,33 +1,42 @@
 /* ------------------------------------------------------------------ *
    Ferrite site — vanilla, no dependencies.
-   Nav toggle, scroll-spy, copy buttons, and a ~70-line highlighter.
+   Contents scroll-spy, copy buttons, and a small highlighter.
  * ------------------------------------------------------------------ */
 (function () {
   'use strict';
 
-  /* ----------------------------- nav ------------------------------ */
+  /* ---------------------------- theme -----------------------------
+     Dark by default. The button shows the theme it switches to, and
+     the choice is kept in localStorage.
+   ------------------------------------------------------------------ */
 
-  var toggle = document.querySelector('.nav-toggle');
-  var nav    = document.getElementById('nav');
+  var root = document.documentElement;
+  var themeBtn = document.querySelector('.theme-btn');
 
-  if (toggle && nav) {
-    toggle.addEventListener('click', function () {
-      var open = nav.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    // Close after tapping a link on mobile.
-    nav.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') {
-        nav.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+  function syncThemeBtn() {
+    var light = root.getAttribute('data-theme') === 'light';
+    themeBtn.textContent = light ? 'Dark' : 'Light';
+    themeBtn.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+  }
+
+  if (themeBtn) {
+    syncThemeBtn();
+    themeBtn.addEventListener('click', function () {
+      var light = root.getAttribute('data-theme') !== 'light';
+      if (light) root.setAttribute('data-theme', 'light');
+      else root.removeAttribute('data-theme');
+      try { localStorage.setItem('ferrite-theme', light ? 'light' : 'dark'); } catch (e) {}
+      syncThemeBtn();
     });
   }
 
-  /* --------------------------- scroll-spy -------------------------- */
+  /* --------------------------- scroll-spy --------------------------
+     The contents list marks the section currently being read.
+   ------------------------------------------------------------------ */
 
+  var toc = document.querySelector('.toc');
   var links = {};
-  Array.prototype.forEach.call(nav ? nav.querySelectorAll('a[href^="#"]') : [], function (a) {
+  Array.prototype.forEach.call(toc ? toc.querySelectorAll('a[href^="#"]') : [], function (a) {
     links[a.getAttribute('href').slice(1)] = a;
   });
 
@@ -39,16 +48,15 @@
     var visible = {};
     var spy = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
-
-      // Highest section currently on screen wins.
       var winner = null;
       for (var i = 0; i < watched.length; i++) {
         if (visible[watched[i].id]) { winner = watched[i].id; break; }
       }
+      if (!winner) return;
       Object.keys(links).forEach(function (id) {
         links[id].classList.toggle('active', id === winner);
       });
-    }, { rootMargin: '-25% 0px -65% 0px' });
+    }, { rootMargin: '-20% 0px -70% 0px' });
 
     watched.forEach(function (el) { spy.observe(el); });
   }
@@ -169,30 +177,4 @@
     code.innerHTML = highlight(code.textContent, hit[1]);
   });
 
-  /* ------------------------ reveal on scroll ----------------------- */
-
-  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (!still && 'IntersectionObserver' in window) {
-    var targets = document.querySelectorAll(
-      '.section .container > h2, .section .container > .section-lede, ' +
-      '.cards, .table-wrap, .figure, .links, .limits, .pipeline'
-    );
-
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        // Reveal on intersection, but also for anything already scrolled
-        // past — an anchor jump skips over sections without ever
-        // intersecting them, and they must not stay invisible.
-        if (!en.isIntersecting && en.boundingClientRect.top > 0) return;
-        en.target.classList.add('in');
-        io.unobserve(en.target);
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-
-    Array.prototype.forEach.call(targets, function (el) {
-      el.classList.add('reveal');
-      io.observe(el);
-    });
-  }
 })();

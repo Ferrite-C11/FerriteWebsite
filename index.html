@@ -10,7 +10,7 @@
   /* Set the saved theme before first paint. Dark unless the reader chose light. */
   try { if (localStorage.getItem('ferrite-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
 </script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 
@@ -19,7 +19,7 @@
 <header class="runhead">
   <div class="page runhead-inner">
     <a class="mark" href="#top" aria-label="Ferrite, top of page">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/>
         <circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
       </svg>
@@ -703,6 +703,6 @@ idf.py build flash monitor</code></pre>
   </div>
 </footer>
 
-<script src="main.js"></script>
+<script src="main.js?v=2"></script>
 </body>
 </html>

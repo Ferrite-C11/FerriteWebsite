@@ -79,3 +79,7 @@ When Ferrite changes or withdraws a figure:
 3. Add a row to **12 Revision history**, saying what was removed and why.
 4. Preview both themes before pushing.
 
+After changing `styles.css` or `main.js`, bump the `?v=` number on its link in
+`index.html`. GitHub Pages lets browsers cache files for ten minutes, and a new
+page with an old stylesheet renders badly.
+

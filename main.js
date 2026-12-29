@@ -30,6 +30,25 @@
     });
   }
 
+  /* ------------------------ contents toggle -------------------------
+     The contents list is always open beside the page on wide screens,
+     and folded above it on narrow ones.
+   ------------------------------------------------------------------ */
+
+  var tocBox = document.querySelector('.toc-box');
+  if (tocBox && window.matchMedia) {
+    var wide = window.matchMedia('(min-width: 961px)');
+    var fit = function () { tocBox.open = wide.matches; };
+    fit();
+    if (wide.addEventListener) wide.addEventListener('change', fit);
+    tocBox.addEventListener('click', function (e) {
+      if (e.target.tagName === 'A' && !wide.matches) tocBox.open = false;
+    });
+    tocBox.querySelector('summary').addEventListener('click', function (e) {
+      if (wide.matches) e.preventDefault();
+    });
+  }
+
   /* --------------------------- scroll-spy --------------------------
      The contents list marks the section currently being read.
    ------------------------------------------------------------------ */
@@ -52,6 +71,9 @@
       for (var i = 0; i < watched.length; i++) {
         if (visible[watched[i].id]) { winner = watched[i].id; break; }
       }
+      // At the very bottom the last section can't reach the marker line.
+      var atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atEnd) winner = watched[watched.length - 1].id;
       if (!winner) return;
       Object.keys(links).forEach(function (id) {
         links[id].classList.toggle('active', id === winner);
@@ -59,11 +81,19 @@
     }, { rootMargin: '-20% 0px -70% 0px' });
 
     watched.forEach(function (el) { spy.observe(el); });
+    window.addEventListener('scroll', function () {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        var last = watched[watched.length - 1].id;
+        Object.keys(links).forEach(function (id) {
+          links[id].classList.toggle('active', id === last);
+        });
+      }
+    }, { passive: true });
   }
 
   /* ------------------------- copy buttons -------------------------- */
 
-  Array.prototype.forEach.call(document.querySelectorAll('pre'), function (pre) {
+  Array.prototype.forEach.call(document.querySelectorAll('pre:not(.plain)'), function (pre) {
     var code = pre.querySelector('code');
     if (!code) return;
 
@@ -129,7 +159,7 @@
       '(&[a-z]+;|&#\\d+;)',                       // 1 pre-escaped entity
       '(/\\*[\\s\\S]*?\\*/|//[^\\n]*)',           // 2 comment
       '("(?:[^"\\\\\\n]|\\\\.)*")',               // 3 string
-      '\\b(' + C_KW + ')\\b',                     // 4 keyword
+      '(#include\\b|\\b(?:' + C_KW + ')\\b)',   // 4 keyword or #include
       '\\b(' + C_TY + ')\\b',                     // 5 type
       '\\b(\\d+(?:\\.\\d+)?[fuUlL]?)\\b'          // 6 number
     ].join('|'), 'g'),

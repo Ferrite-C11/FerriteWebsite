@@ -103,7 +103,8 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 .toc { position: sticky; top: 24px; align-self: start; font-size: 14px; padding-top: 6px; }
-.toc-title { font-weight: 700; margin: 0 0 8px; }
+.toc-title { font-weight: 700; margin: 0 0 8px; list-style: none; }
+.toc-title::-webkit-details-marker { display: none; }
 .toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--rule); }
 .toc a {
   display: flex; gap: 10px;
@@ -118,7 +119,11 @@ a:hover { text-decoration-thickness: 2px; }
 
 @media (max-width: 960px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
-  .toc { position: static; order: 1; margin-bottom: 8px; }
+  .toc { position: static; order: 1; margin-bottom: 20px; border-bottom: 1px solid var(--rule); }
+  .toc-title { cursor: pointer; padding: 10px 0; margin: 0; }
+  .toc-title::after { content: " +"; color: var(--crimson); }
+  .toc-box[open] .toc-title::after { content: " \2212"; }
+  .toc ol { padding-bottom: 12px; }
   .toc ol { columns: 2; column-gap: 24px; border-left: 0; }
   .toc a { padding-left: 0; border-left: 0; }
   main { order: 2; }
@@ -168,6 +173,7 @@ code {
   background: var(--tint); padding: 0.05em 0.3em; border-radius: 2px;
 }
 a code { background: none; padding: 0; color: inherit; }
+td code, li code, caption code { white-space: nowrap; }
 
 /* ---------------------------- feature list -------------------------- */
 
@@ -231,7 +237,7 @@ td.num .sub { font-weight: 400; color: var(--ink-2); font-size: 13px; }
 pre {
   position: relative;
   margin: 0 0 18px;
-  padding: 14px 16px;
+  padding: 14px 64px 14px 16px;
   background: var(--tint);
   border-left: 3px solid var(--ink);
   overflow-x: auto;
@@ -259,7 +265,7 @@ pre.plain code { color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
 .copy-btn:hover { color: var(--ink); border-color: var(--ink-2); }
 .copy-btn.done { color: var(--ok); border-color: var(--ok); }
 
-.pair { display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+.pair pre { margin-bottom: 12px; }
 
 /* ------------------------------ figures ----------------------------- */
 
@@ -301,11 +307,11 @@ figcaption b { color: var(--ink); }
 .limits { margin: 0; padding: 0; list-style: none; max-width: 72ch; counter-reset: lim; }
 .limits li {
   counter-increment: lim;
-  display: grid; grid-template-columns: 3.4em 1fr;
-  padding: 10px 0; border-top: 1px solid var(--rule);
+  position: relative;
+  padding: 10px 0 10px 3.4em; border-top: 1px solid var(--rule);
   color: var(--ink-2); font-size: 15px;
 }
-.limits li::before { content: "10." counter(lim); color: var(--crimson); font-size: 13px; padding-top: 2px; }
+.limits li::before { content: "10." counter(lim); position: absolute; left: 0; top: 12px; color: var(--crimson); font-size: 13px; }
 .limits li:last-child { border-bottom: 1px solid var(--ink); }
 .limits b { color: var(--ink); }
 
@@ -316,6 +322,19 @@ figcaption b { color: var(--ink); }
 .foot-inner p { margin: 0; }
 .foot-note { margin-left: auto !important; }
 @media (max-width: 720px) { .foot-note { margin-left: 0 !important; } }
+
+/* Narrow screens: text tables become stacked records instead of
+   scrolling sideways. Number tables (.nums) keep their columns. */
+@media (max-width: 600px) {
+  table.stack { min-width: 0; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stack tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  table.stack tbody tr:first-child { border-top: 1px solid var(--ink); }
+  table.stack tbody tr:last-child { border-bottom: 1px solid var(--ink); }
+  table.stack th, table.stack td { display: block; width: auto !important; padding: 2px 0; border: 0 !important; white-space: normal !important; }
+  table.stack td[rowspan] { display: block; }
+  .docs-tbl tbody tr:first-child th { border-top: 0 !important; }
+}
 
 @media print {
   .theme-btn { display: none; }
